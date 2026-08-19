@@ -1108,9 +1108,7 @@ GameObject:
   - component: {fileID: 1021319093}
   - component: {fileID: 1021319092}
   - component: {fileID: 1021319095}
-  - component: {fileID: 1021319094}
   - component: {fileID: 1021319096}
-  - component: {fileID: 1021319097}
   m_Layer: 0
   m_Name: PlayingField
   m_TagString: Untagged
@@ -1197,19 +1195,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -0.3}
   m_SizeDelta: {x: 1, y: 1}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1021319094
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1021319091}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1e36c48354b4aaf41b6dfd2cb8b27eb4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FieldCreation
-  PlayingFieldSquare: {fileID: 6416064997449195602, guid: 4ef820fad43e62946a8aaa6e5bf862a2, type: 3}
 --- !u!114 &1021319095
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1241,29 +1226,12 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1021319091}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cae5a2ed706bf8a47853a746a42714ed, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SquaresCreation
-  Square: {fileID: 6416064997449195602, guid: 4ef820fad43e62946a8aaa6e5bf862a2, type: 3}
-  ScoreObject: {fileID: 2006068371}
-  LvlObject: {fileID: 1492225080}
---- !u!114 &1021319097
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1021319091}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fd385f334b460f44da66f6b3ce71e3d0, type: 3}
+  m_Script: {fileID: 11500000, guid: e7469096c21f0ed41b36fc4083e51d0a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameCalculation
-  Square: {fileID: 6416064997449195602, guid: 4ef820fad43e62946a8aaa6e5bf862a2, type: 3}
-  ScoreObject: {fileID: 2006068371}
-  LvlObject: {fileID: 1492225080}
+  m_EditorClassIdentifier: Assembly-CSharp::SnakeGameCalculation
+  Square: {fileID: 6416064997449195602, guid: cadcb92f0bda2c34689677da0ca97331, type: 3}
 --- !u!1 &1308053474
 GameObject:
   m_ObjectHideFlags: 0

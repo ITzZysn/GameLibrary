@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public class InputCollector : MonoBehaviour
 {
-    public static InputCollector Instance;
+    public static InputCollector Instance = new InputCollector();
 
     public Action<Vector2> ActionReceivedInput; 
 
@@ -24,8 +24,6 @@ public class InputCollector : MonoBehaviour
 
     private float keyboardHoldTime = 0f;
     private float nextKeyboardInputTime = 0f;
-
-    private bool isProcessingInput;
 
     private InputAction keyboardAction;
 
@@ -61,14 +59,7 @@ public class InputCollector : MonoBehaviour
         this.keyboardAction?.Disable();
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    private void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
         this.DetectSwipe();
         this.DetectKeyStrokes();
@@ -97,14 +88,14 @@ public class InputCollector : MonoBehaviour
         if (this.swipeProcessed)
             return;
 
-        Vector2 delta = currentPosition - this.swipeStartPosition;
+        this.swipeDelta = currentPosition - this.swipeStartPosition;
 
-        if (delta.magnitude < this.minSwipeDistance)
+        if (this.swipeDelta.magnitude < this.minSwipeDistance)
             return;
 
         this.swipeProcessed = true;
 
-        this.ActionReceivedInput.Invoke(delta);
+        InputCollector.Instance.ActionReceivedInput.Invoke(this.swipeDelta);
     }
 
     private void DetectKeyStrokes()
@@ -121,7 +112,7 @@ public class InputCollector : MonoBehaviour
         {
             this.keyboardHoldTime = Time.time;
 
-            this.ActionReceivedInput.Invoke(this.keyDelta);
+            InputCollector.Instance.ActionReceivedInput.Invoke(this.keyDelta);
             this.nextKeyboardInputTime = Time.time + this.keyboardInitialDelay;
 
             return;
@@ -132,6 +123,6 @@ public class InputCollector : MonoBehaviour
 
         this.nextKeyboardInputTime = Time.time + this.keyboardRepeatDelay;
 
-        this.ActionReceivedInput.Invoke(this.keyDelta);
+        InputCollector.Instance.ActionReceivedInput.Invoke(this.keyDelta);
     }   
 }
