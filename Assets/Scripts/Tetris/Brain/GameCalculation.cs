@@ -47,35 +47,8 @@ public class GameCalculation : MonoBehaviour
 
     private readonly SemaphoreSlim boardLock = new SemaphoreSlim(1, 1);// AI Code
 
-    #region Input Variables
-    [Header("Phone Input System")]
-
-    private InputAction touchPressAction;
-    private InputAction touchPositionAction;
-
-    private Vector2 swipeStartPosition;
-    private bool isSwiping;
-    private bool swipeProcessed;
-
-    private float minSwipeDistance = 50f;
-
-    [Header("Keyboard Input System")]
-    private float keyboardInitialDelay = 0.2f;
-    private float keyboardRepeatDelay = 0.1f;
-
-    private float keyboardHoldTime = 0f;
-    private float nextKeyboardInputTime = 0f;
-
+    [Header("InputVariables")]
     private bool isProcessingInput;
-
-    private InputAction keyboardAction;
-
-    private Vector2 swipeDelta;
-    private Vector2 keyDelta;
-
-    #endregion Input Variables
-
-
 
     [Header("Animation of Full Rows")]
 
@@ -91,34 +64,8 @@ public class GameCalculation : MonoBehaviour
 
     private void Awake()
     {
-        this.OnDisable();
-
         this.ScoreObject.TryGetComponent(out this.scoreText);
         this.LvlObject.TryGetComponent(out this.lvlText);
-
-        InputSystem_Actions inputActions = new InputSystem_Actions();
-
-        this.touchPressAction = inputActions.Controls.TouchPress;
-        this.touchPositionAction = inputActions.Controls.TouchPosition;
-        this.keyboardAction = inputActions.Controls.KeyboardControl;
-
-        this.touchPressAction?.Enable();
-        this.touchPositionAction?.Enable();
-        this.keyboardAction?.Enable();
-    }
-
-    private void OnEnable()
-    {
-        this.touchPressAction?.Enable();
-        this.touchPositionAction?.Enable();
-        this.keyboardAction?.Enable();
-    }
-
-    private void OnDisable()
-    {
-        this.touchPressAction?.Disable();
-        this.touchPositionAction?.Disable();
-        this.keyboardAction?.Disable();
     }
 
     public async void Start()
@@ -130,6 +77,8 @@ public class GameCalculation : MonoBehaviour
 
         this.isFalling = true;
 
+        InputCollector.Instance.ActionReceivedInput += this.ProcessInput;
+
         await this.GameTicksHandler();
 
     }
@@ -139,9 +88,6 @@ public class GameCalculation : MonoBehaviour
         if (this.isFalling)
             this.VisualShapeFall();
 
-        this.DetectSwipe();
-        this.DetectKeyStrokes();
-
         if (this.animateFullRow)
             this.AnimateFullRows();
     }
@@ -150,68 +96,7 @@ public class GameCalculation : MonoBehaviour
 
     #region private Input Functions
 
-    private void DetectSwipe()
-    {
-        bool pressed = this.touchPressAction.IsPressed();
-        Vector2 currentPosition = this.touchPositionAction.ReadValue<Vector2>();
-
-        if (!pressed)
-        {
-            this.isSwiping = false;
-            this.swipeProcessed = false;
-            return;
-        }
-
-        if (!this.isSwiping)
-        {
-            this.isSwiping = true;
-            this.swipeProcessed = false;
-            this.swipeStartPosition = currentPosition;
-            return;
-        }
-
-        if (this.swipeProcessed)
-            return;
-
-        Vector2 delta = currentPosition - this.swipeStartPosition;
-
-        if (delta.magnitude < this.minSwipeDistance)
-            return;
-
-        this.swipeProcessed = true;
-
-        this.ProcessSwipe(delta);
-    }
-
-    private void DetectKeyStrokes()
-    {
-        this.keyDelta = this.keyboardAction.ReadValue<Vector2>();
-
-        if (this.keyDelta == Vector2.zero)
-        {
-            this.keyboardHoldTime = 0f;
-            return;
-        }
-
-        if (this.keyboardHoldTime == 0f)
-        {
-            this.keyboardHoldTime = Time.time;
-
-            this.ProcessSwipe(this.keyDelta);
-            this.nextKeyboardInputTime = Time.time + this.keyboardInitialDelay;
-
-            return;
-        }
-
-        if (Time.time < this.nextKeyboardInputTime)
-            return;
-
-        this.nextKeyboardInputTime = Time.time + this.keyboardRepeatDelay;
-
-        this.ProcessSwipe(this.keyDelta);
-    }
-
-    private async void ProcessSwipe(Vector2 delta)
+    private async void ProcessInput(Vector2 delta)
     {
         if (this.isProcessingInput)
             return;

@@ -6,6 +6,7 @@ public class SnakeGameCalculation : MonoBehaviour
 {
     private float timer = 0;
     private float tickRate = 0.5f;
+    private bool isProcessingInput = false;
 
     private FieldSquare[,] playingField;
     private List<SnakeBody> snake;
@@ -17,6 +18,7 @@ public class SnakeGameCalculation : MonoBehaviour
     private void Start()
     {
         this.SpawnSnake();
+        InputCollector.Instance.ActionReceivedInput += this.ProcessInput;
     }
 
     // Update is called once per frame
@@ -80,7 +82,7 @@ public class SnakeGameCalculation : MonoBehaviour
 
                 if (destination != null)
                     return false;
-                 
+
                 block.Move(this.nextMoveDirection);
             }
             else
@@ -89,12 +91,12 @@ public class SnakeGameCalculation : MonoBehaviour
 
                 if (block.PositionX == nextBlock.PositionX)
                 {
-                    if (block.PositionY > nextBlock.PositionY)                    
+                    if (block.PositionY > nextBlock.PositionY)
                         block.Move(SnakeDirection.Up);
-                    
-                    else if (block.PositionY < nextBlock.PositionY)                  
+
+                    else if (block.PositionY < nextBlock.PositionY)
                         block.Move(SnakeDirection.Down);
-                    
+
                     else
                         return false;
                 }
@@ -110,15 +112,15 @@ public class SnakeGameCalculation : MonoBehaviour
                         return false;
                 }
             }
-        }      
+        }
         return true;
     }
 
     private void SpawnSnake()
     {
-        foreach(SnakeBody oldBody in this.snake)
+        foreach (SnakeBody oldBody in this.snake)
         {
-            if(oldBody.Visual != null)
+            if (oldBody.Visual != null)
                 Destroy(oldBody.Visual);
         }
 
@@ -127,9 +129,54 @@ public class SnakeGameCalculation : MonoBehaviour
         this.snake.Add(new(4, 4));
         this.snake.Add(new(5, 4));
 
-        foreach(SnakeBody body in this.snake)
+        foreach (SnakeBody body in this.snake)
         {
             this.playingField[body.PositionX, body.PositionY] = body;
+        }
+    }
+
+    private void ProcessInput(Vector2 delta)
+    {
+        if (this.isProcessingInput)
+            return;
+
+        this.isProcessingInput = true;
+
+        try
+        {
+            float x = Mathf.Abs(delta.x);
+            float y = Mathf.Abs(delta.y);
+
+            if (x > y)
+            {
+                if (delta.x < 0)
+                {
+                    if (this.nextMoveDirection != SnakeDirection.Right && this.nextMoveDirection != SnakeDirection.Left)
+                        this.nextMoveDirection = SnakeDirection.Left;
+                }
+                else
+                {
+                    if (this.nextMoveDirection != SnakeDirection.Right && this.nextMoveDirection != SnakeDirection.Left)
+                        this.nextMoveDirection = SnakeDirection.Right;
+                }
+            }
+            else
+            {
+                if (delta.y > 0)
+                {
+                    if (this.nextMoveDirection != SnakeDirection.Up && this.nextMoveDirection != SnakeDirection.Down)
+                        this.nextMoveDirection = SnakeDirection.Up;
+                }
+                else
+                {
+                    if (this.nextMoveDirection != SnakeDirection.Down && this.nextMoveDirection != SnakeDirection.Up)
+                        this.nextMoveDirection = SnakeDirection.Down;
+                }
+            }
+        }
+        finally
+        {
+            this.isProcessingInput = false;
         }
     }
 }
