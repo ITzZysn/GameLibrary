@@ -1232,6 +1232,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SnakeGameCalculation
   Square: {fileID: 6416064997449195602, guid: cadcb92f0bda2c34689677da0ca97331, type: 3}
+  AppleVisual: {fileID: 535418012888984639, guid: c00f3bebf008dfb46adeed566395dde3, type: 3}
 --- !u!1 &1308053474
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,5 +14,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MainMenu.unity
     guid: 16751a0354daa574685e805c93e4be58
+  - enabled: 1
+    path: Assets/Scenes/Snake.unity
+    guid: 31e03ce49b7b1764c95309da5323b32f
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

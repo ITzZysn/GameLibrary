@@ -1,13 +1,13 @@
+using Assets.Scripts.Snake;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
-using static UnityEngine.GraphicsBuffer;
 
 public class SnakeGameCalculation : MonoBehaviour
 {
     public GameObject Square;
+    public GameObject AppleVisual;
 
     private float BlockLength;
     private float timer = 0;
@@ -17,6 +17,7 @@ public class SnakeGameCalculation : MonoBehaviour
     private FieldSquare[,] playingField = new FieldSquare[10, 20];
     private List<SnakeBody> snake;
     private FieldSquare squareBehind;
+    private Apple apple;
 
     private Vector3 BoardStartPosition = new(-1.8f, 3.5f, 0f);
 
@@ -26,7 +27,9 @@ public class SnakeGameCalculation : MonoBehaviour
     private void Start()
     {
         this.BlockLength = this.Square.transform.localScale.x;
+
         this.SpawnSnake();
+        this.AppleGeneration(this.BoardStartPosition);
 
         InputCollector.Instance.ActionReceivedInput += this.ProcessInput;
     }
@@ -66,6 +69,8 @@ public class SnakeGameCalculation : MonoBehaviour
         {
             this.playingField[block.PositionX, block.PositionY] = block;
         }
+
+        this.playingField[this.apple.PositionX, this.apple.PositionY] = this.apple;
     }
 
     private void UpdateVisuals()
@@ -126,10 +131,18 @@ public class SnakeGameCalculation : MonoBehaviour
 
                 FieldSquare? destination = this.playingField[newX, newY];
 
-                if (destination != null)
+                if (destination != null && destination is not Apple)
                     return false;
 
                 block.Move(this.nextMoveDirection);
+
+                if (destination is Apple)
+                {
+                    Destroy(this.apple.Visual);
+                    this.apple = null;
+
+                    this.AppleGeneration(this.BoardStartPosition);
+                }
             }
             else
             {
@@ -342,13 +355,13 @@ public class SnakeGameCalculation : MonoBehaviour
     //    }
     //}
 
-    private void NewSquares(SnakeBody[] currentShape, Vector3 StartPosition)
+    private void NewSquares(SnakeBody[] currentShape, Vector3 startPosition)
     {
         List<GameObject> visualBlocksList = new List<GameObject>();
 
         foreach (SnakeBody block in currentShape)
         {
-            Vector3 VisualPlacementPosition = StartPosition + new Vector3(block.PositionX * this.BlockLength, block.PositionY * -this.BlockLength, -1f);
+            Vector3 VisualPlacementPosition = startPosition + new Vector3(block.PositionX * this.BlockLength, block.PositionY * -this.BlockLength, -1f);
 
             GameObject CurrentVisualBlock = Instantiate(this.Square, VisualPlacementPosition, Quaternion.identity);
 
@@ -356,5 +369,32 @@ public class SnakeGameCalculation : MonoBehaviour
 
             block.Visual = CurrentVisualBlock;
         }
+    }
+
+    private void AppleGeneration(Vector3 startPosition)
+    {
+        List<Vector2Int> emptySpaces = new List<Vector2Int>();
+
+        for (int x = 0; x < this.playingField.GetLength(0); x++)
+        {
+            for (int y = 0; y < this.playingField.GetLength(1); y++)
+            {
+                if (this.playingField[x, y] == null)
+                {
+                    emptySpaces.Add(new Vector2Int(x, y));
+                }
+            }
+        }
+
+        System.Random random = new System.Random();
+
+        Vector2Int choosenSpace = emptySpaces[random.Next(0, emptySpaces.Count)];
+
+        this.apple = new Apple(choosenSpace.x, choosenSpace.y, this.AppleVisual);
+        this.playingField[choosenSpace.x, choosenSpace.y] = this.apple;
+
+        Vector3 VisualPlacementPosition = startPosition + new Vector3(this.apple.PositionX * this.BlockLength, this.apple.PositionY * -this.BlockLength, -1f);
+
+        this.apple.Visual = Instantiate(this.apple.Visual, VisualPlacementPosition, Quaternion.identity);
     }
 }
