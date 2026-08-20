@@ -2,19 +2,27 @@ using Assets.Scripts.Snake;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting;
+using TMPro;
 using UnityEngine;
 
 public class SnakeGameCalculation : MonoBehaviour
 {
+    public GameObject PauseMenu;
+
     public GameObject SnakeBody;
     public GameObject SnakeHead;
     public GameObject SnakeTail;
     public GameObject AppleVisual;
 
+    public GameObject ScoreObject;
+    public GameObject TotalScoreObject;
+    public GameObject HighScoreObject;
+
     [SerializeField] private float BlockLength = 0.4f;
     private float timer = 0;
-    private float tickRate = 0.5f;
+    private float tickRate = 0.25f;
+    private int score = 0;
+
     private bool isProcessingInput = false;
 
     private FieldSquare[,] playingField = new FieldSquare[10, 10];
@@ -22,7 +30,7 @@ public class SnakeGameCalculation : MonoBehaviour
     private Vector2Int squareBehind;
     private Apple apple;
 
-    private Vector3 BoardStartPosition = new(-1.8f, 3.5f, 0f);
+    private Vector3 BoardStartPosition = new(-1.8f, 1.8f, 0f);
 
     private SnakeDirection nextMoveDirection = SnakeDirection.Right;
 
@@ -35,6 +43,8 @@ public class SnakeGameCalculation : MonoBehaviour
         this.AppleGeneration(this.BoardStartPosition);
 
         InputCollector.Instance.ActionReceivedInput += this.ProcessInput;
+        if(this.PauseMenu.TryGetComponent(out PauseMenuSnake pauseMenuScript))
+            pauseMenuScript.ActionNewGame += this.NewGame;
     }
 
     // Update is called once per frame
@@ -55,6 +65,10 @@ public class SnakeGameCalculation : MonoBehaviour
     {
         if (this.TryMoveSnake(this.snake.ToArray(), this.nextMoveDirection))
             this.UpdatePlayingField();
+        else
+        {
+            this.CollisionHandler();
+        }
 
     }
 
@@ -144,20 +158,7 @@ public class SnakeGameCalculation : MonoBehaviour
 
                 if (destination is Apple)
                 {
-                    Destroy(this.snake[^1].Visual);
-                    Destroy(this.apple.Visual);
-                    this.apple = null;
-
-                    this.snake.Insert(this.snake.Count - 1, new(this.snake[^1].PositionX, this.snake[^1].PositionY, this.SnakeBody));
-                    this.snake[^1] = new(this.squareBehind.x, this.squareBehind.y, this.SnakeTail);                                    
-
-                    SnakeBody[] newTail = new SnakeBody[2] { this.snake[^1], this.snake[^2] };
-
-                    this.NewSquares(newTail, BoardStartPosition);
-                    this.AppleGeneration(this.BoardStartPosition);
-
-                    this.UpdateSnakeColors();
-                    //this.UpdateSnakeScale();
+                    this.EatingHandler();
                 }
             }
             else
@@ -272,106 +273,7 @@ public class SnakeGameCalculation : MonoBehaviour
         this.UpdateHeadVisual();
     }
 
-    //private void MoveVisualSnake(SnakeBody[] currentSnake, SnakeDirection direction)
-    //{
-    //    for (int idx = 0; idx < currentSnake.Count(); idx++)
-    //    {
-    //        SnakeBody block = currentSnake.Reverse().ElementAt(idx);
-
-    //        if (currentSnake[0] == block)
-    //        {
-
-    //            switch (direction)
-    //            {
-    //                case SnakeDirection.Left:
-    //                    this.MoveVisualSnakeHead((int)MoveDirection.HorizontalMoveDirection.Left, (int)MoveDirection.VerticalMoveDirection.Dont, block);
-    //                    break;
-    //                case SnakeDirection.Right:
-    //                    this.MoveVisualSnakeHead((int)MoveDirection.HorizontalMoveDirection.Right, (int)MoveDirection.VerticalMoveDirection.Dont, block);
-    //                    break;
-    //                case SnakeDirection.Up:
-    //                    this.MoveVisualSnakeHead((int)MoveDirection.HorizontalMoveDirection.Dont, (int)MoveDirection.VerticalMoveDirection.Up, block);
-    //                    break;
-    //                case SnakeDirection.Down:
-    //                    this.MoveVisualSnakeHead((int)MoveDirection.HorizontalMoveDirection.Dont, (int)MoveDirection.VerticalMoveDirection.Down, block);
-    //                    break;
-    //                default: return;
-    //            }
-
-    //        }
-    //        else
-    //        {
-    //            GameObject nextVisualBlock = currentSnake.Reverse().ElementAt(idx + 1).Visual;
-
-    //            float duration = 0.25f;
-    //            float speed = Vector3.Distance(block.Visual.transform.position, nextVisualBlock.transform.position) / duration;
-
-    //            block.Visual.transform.position = Vector3.MoveTowards(block.Visual.transform.position, nextVisualBlock.transform.position, speed * Time.deltaTime);
-    //        }
-    //    }
-    //}
-
-    //private void MoveVisualSnakeHead(int horizontalDirection, int verticalDirection, SnakeBody head)
-    //{
-    //    if (head == null)
-    //        return;
-
-    //    if (horizontalDirection == 0)
-    //    {
-    //        float distance = this.BlockLength * -verticalDirection;
-
-    //        if (head.Visual == null)
-    //            return;
-
-    //        float targetY = this.BoardStartPosition.y - head.PositionY * this.BlockLength;
-    //        float newY = head.Visual.transform.position.y + distance;
-
-    //        if (verticalDirection == 1)
-    //            head.Visual.transform.position = 
-    //                new Vector3(
-    //                    head.Visual.transform.position.x,
-    //                    Mathf.Max(newY, targetY),
-    //                    head.Visual.transform.position.z
-    //                );
-
-    //        else if( verticalDirection == -1)
-    //            head.Visual.transform.position =
-    //                new Vector3(
-    //                    head.Visual.transform.position.x,
-    //                    Mathf.Min(newY, targetY),
-    //                    head.Visual.transform.position.z
-    //                );
-    //    }
-
-    //    else if (verticalDirection == 0)
-    //    {
-    //        float distance = this.BlockLength * horizontalDirection;
-
-
-    //        if (head.Visual == null)
-    //            return;
-
-    //        float targetX = this.BoardStartPosition.x + head.PositionX * Math.Abs(distance);
-    //        float newX = head.Visual.transform.position.x + distance;
-
-    //        if (horizontalDirection == 1)
-    //            head.Visual.transform.position =
-    //                    new Vector3(
-    //                        Mathf.Max(newX, targetX),
-    //                        head.Visual.transform.position.y,
-    //                        head.Visual.transform.position.z
-    //                    );
-
-    //        else if (horizontalDirection == -1)
-    //            head.Visual.transform.position =
-    //                new Vector3(
-    //                    Mathf.Min(newX, targetX),
-    //                    head.Visual.transform.position.y,
-    //                    head.Visual.transform.position.z
-    //                );
-            
-    //    }
-    //}
+   
 
     private void NewSquares(SnakeBody[] currentShape, Vector3 startPosition)
     {
@@ -462,4 +364,76 @@ public class SnakeGameCalculation : MonoBehaviour
     //        this.snake[i].Visual.transform.localScale = scale;
     //    }
     //}
+
+    private void CollisionHandler()
+    {
+        if (this.apple?.Visual != null)
+            Destroy(this.apple.Visual);
+
+        this.transform.root.gameObject.SetActive(false);
+        this.PauseMenu.SetActive(true);
+
+        if(this.TotalScoreObject.TryGetComponent(out TextMeshProUGUI TotalScoreTextUI))
+            TotalScoreTextUI.text = $"Total Score: {this.score}";
+
+        if (this.HighScoreObject.TryGetComponent(out TextMeshProUGUI highScoreObjectText))
+            if (!PlayerPrefs.HasKey("HighScoreSnake"))
+                highScoreObjectText.text = $"High Score: 0";
+            else
+                highScoreObjectText.text = $"High Score: {PlayerPrefs.GetInt("HighScoreSnake")}";
+
+        if (this.score > PlayerPrefs.GetInt("HighScoreSnake"))
+            PlayerPrefs.SetInt("HighScoreSnake", this.score);
+
+        Time.timeScale = 0f;
+    }
+
+    private void NewGame()
+    {
+        this.PauseMenu.SetActive(false);
+        this.transform.root.gameObject.SetActive(true);
+
+        this.isProcessingInput = false;
+        this.timer = 0f;
+        this.score = 0;
+
+        this.nextMoveDirection = SnakeDirection.Right;      
+
+        this.apple = null;
+
+        this.playingField = new FieldSquare[10, 10];
+
+        this.UpdateScore(this.score);
+        this.SpawnSnake();
+        this.UpdateHeadVisual();
+        this.AppleGeneration(this.BoardStartPosition);
+    }
+
+    private void EatingHandler()
+    {
+        Destroy(this.snake[^1].Visual);
+        Destroy(this.apple.Visual);
+        this.apple = null;
+
+        this.snake.Insert(this.snake.Count - 1, new(this.snake[^1].PositionX, this.snake[^1].PositionY, this.SnakeBody));
+        this.snake[^1] = new(this.squareBehind.x, this.squareBehind.y, this.SnakeTail);
+
+        SnakeBody[] newTail = new SnakeBody[2] { this.snake[^1], this.snake[^2] };
+
+        this.NewSquares(newTail, BoardStartPosition);
+        this.AppleGeneration(this.BoardStartPosition);
+
+        this.UpdateSnakeColors();
+        //this.UpdateSnakeScale();
+
+        this.score++;
+        this.UpdateScore(this.score);        
+    }
+
+    private void UpdateScore(int score)
+    {
+        this.ScoreObject.TryGetComponent(out TextMeshProUGUI scoretextUI);
+        scoretextUI.text =  $"Score: {score}";
+        
+    }
 }

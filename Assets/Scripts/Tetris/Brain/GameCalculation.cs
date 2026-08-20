@@ -16,6 +16,9 @@ public class GameCalculation : MonoBehaviour
     public GameObject Square;
     public GameObject ScoreObject;
     public GameObject LvlObject;
+    public GameObject TotalScoreObject;
+    public GameObject HighScoreObject;
+    public GameObject PauseMenu;
 
     #endregion
 
@@ -45,8 +48,6 @@ public class GameCalculation : MonoBehaviour
 
     private List<int> fullRowIDs = new List<int>();
 
-    private readonly SemaphoreSlim boardLock = new SemaphoreSlim(1, 1);// AI Code
-
     [Header("InputVariables")]
     private bool isProcessingInput;
 
@@ -58,6 +59,8 @@ public class GameCalculation : MonoBehaviour
 
     private List<int> rowsAnimating = new List<int>();
 
+    private float timer = 0;
+
     #endregion private Variables
 
     #region private Unity Functions
@@ -68,8 +71,11 @@ public class GameCalculation : MonoBehaviour
         this.LvlObject.TryGetComponent(out this.lvlText);
     }
 
-    public async void Start()
+    public void Start()
     {
+        if (this.PauseMenu.TryGetComponent(out PauseMenuTetris pauseMenu))
+            pauseMenu.ActionNewGame += RestartGame;
+
         this.BlockLength = this.Square.transform.localScale.x;
 
         this.CreatePreview();
@@ -77,14 +83,19 @@ public class GameCalculation : MonoBehaviour
 
         this.isFalling = true;
 
-        InputCollector.Instance.ActionReceivedInput += this.ProcessInput;
-
-        await this.GameTicksHandler();
-
+        InputCollector.Instance.ActionReceivedInput += this.ProcessInput; 
     }
 
     private void Update()
     {
+        this.timer += Time.deltaTime;
+
+        if (!this.animateFullRow && this.timer >= 0.8f * Math.Pow(0.9f, this.level))
+        {
+            this.timer = 0;
+            this.GameTicksHandler();
+        }
+
         if (this.isFalling)
             this.VisualShapeFall();
 
@@ -96,7 +107,7 @@ public class GameCalculation : MonoBehaviour
 
     #region private Input Functions
 
-    private async void ProcessInput(Vector2 delta)
+    private void ProcessInput(Vector2 delta)
     {
         if (this.isProcessingInput)
             return;
@@ -114,7 +125,7 @@ public class GameCalculation : MonoBehaviour
                 {
                     if
                     (
-                        await this.TryMoveShape
+                        this.TryMoveShape
                         (
                             (int)MoveDirection.HorizontalMoveDirection.Left,
                             (int)MoveDirection.VerticalMoveDirection.Dont,
@@ -134,7 +145,7 @@ public class GameCalculation : MonoBehaviour
                 {
                     if
                     (
-                        await this.TryMoveShape
+                        this.TryMoveShape
                         (
                             (int)MoveDirection.HorizontalMoveDirection.Right,
                             (int)MoveDirection.VerticalMoveDirection.Dont,
@@ -155,7 +166,7 @@ public class GameCalculation : MonoBehaviour
             {
                 if (delta.y > 0)
                 {
-                    if (await this.TryRotateShapeCounterClockWise(this.currentShape))
+                    if (this.TryRotateShapeCounterClockWise(this.currentShape))
                     {
                         this.TryRotateVisualShapeCounterClockWise(this.currentShape);
                     }
@@ -164,7 +175,7 @@ public class GameCalculation : MonoBehaviour
                 {
                     if
                     (
-                         await this.TryMoveShape
+                         this.TryMoveShape
                          (
                              (int)MoveDirection.HorizontalMoveDirection.Dont,
                              (int)MoveDirection.VerticalMoveDirection.Down,
@@ -192,44 +203,46 @@ public class GameCalculation : MonoBehaviour
 
     #region private Game Flow Functions
 
-    private async Task GameTicksHandler()
+    private void GameTicksHandler()
     {
-        while (true)
+       
+        if (this.isFalling)
         {
-            await Task.Delay((int)(800 * Math.Pow(0.9, this.level)));
-
-            if (this.isFalling)
-            {
-                this.isFalling =
-                    await this.TryMoveShape
+            this.isFalling =
+                    this.TryMoveShape
                     (
                         (int)MoveDirection.HorizontalMoveDirection.Dont,
                         (int)MoveDirection.VerticalMoveDirection.Down,
                         this.currentShape
                     );
-            }
-            else
+        }
+        else
+        {
+            this.StopVisualShapeFall();
+
+            foreach (Block block in this.currentShape)
             {
-                this.StopVisualShapeFall();
+                block.IsStopped = true;
+            }
 
-                foreach (Block block in this.currentShape)
-                {
-                    block.IsStopped = true;
-                }
+            if (this.IsARowFull())
+            {
+                this.FullRowHandler();
+                return;
+            }
+               
 
-                if (this.IsARowFull())
-                    await this.FullRowHandler();
-
-                if (!this.TrySpawnBlock())
-                {
-                    await this.RestartGame();
-                    continue;
-                }
+            if (!this.TrySpawnBlock())
+            {
+                this.GameEndHandler();
             }
         }
+        
     }
-    private async Task RestartGame()
+    private void RestartGame()
     {
+        this.transform.root.gameObject.SetActive(true);
+
         foreach (Block block in this.Matrix.OfType<Block>())
         {
             Destroy(block.Visual);
@@ -332,59 +345,48 @@ public class GameCalculation : MonoBehaviour
 
     #region private Matrix Shape Movement Functions
 
-    private async Task<bool> TryMoveShape(int horizontalDirection, int verticalDirection, Block[] currentBlocks)
-    {
-        await this.boardLock.WaitAsync();
+    private bool TryMoveShape(int horizontalDirection, int verticalDirection, Block[] currentBlocks)
+    {      
+        int directionX = horizontalDirection;
+        int directionY = verticalDirection;
 
-        try
+        foreach (Block block in currentBlocks)
         {
-            int directionX = horizontalDirection;
-            int directionY = verticalDirection;
+            int newX = block.PositionX + directionX;
+            int newY = block.PositionY + directionY;
 
-            foreach (Block block in currentBlocks)
-            {
-                int newX = block.PositionX + directionX;
-                int newY = block.PositionY + directionY;
-
-                if (newX < 0 || newX >= this.Matrix.GetLength(0) || newY < 0 || newY >= this.Matrix.GetLength(1))
-                    return false;
+            if (newX < 0 || newX >= this.Matrix.GetLength(0) || newY < 0 || newY >= this.Matrix.GetLength(1))
+                return false;
 
 
-                Block? destination = this.Matrix[newX, newY];
+            Block? destination = this.Matrix[newX, newY];
 
-                if (destination != null && !currentBlocks.Contains(destination) && destination.IsStopped)
-                    return false;
-            }
-
-            foreach (Block block in currentBlocks)
-            {
-                this.Matrix[block.PositionX, block.PositionY] = null;
-            }
-
-            foreach (Block block in currentBlocks)
-            {
-                block.PositionX = (block.PositionX + directionX);
-                block.PositionY = (block.PositionY + directionY);
-
-                this.Matrix[block.PositionX, block.PositionY] = block;
-            }
-
-            if (directionX != 0)
-                if (this.CheckIfClearBelow(currentBlocks))
-                    this.isFalling = true;
+            if (destination != null && !currentBlocks.Contains(destination) && destination.IsStopped)
+                return false;
         }
-        finally
+
+        foreach (Block block in currentBlocks)
         {
-            this.boardLock.Release();
+            this.Matrix[block.PositionX, block.PositionY] = null;
         }
+
+        foreach (Block block in currentBlocks)
+        {
+            block.PositionX = (block.PositionX + directionX);
+            block.PositionY = (block.PositionY + directionY);
+
+            this.Matrix[block.PositionX, block.PositionY] = block;
+        }
+
+        if (directionX != 0)
+            if (this.CheckIfClearBelow(currentBlocks))
+                this.isFalling = true;      
 
         return true;
     }
 
-    private async Task FullRowHandler()
-    {
-        int offset = 0;
-
+    private void FullRowHandler()
+    {    
         this.rowsAnimating.Clear();
 
         foreach (int row in this.fullRowIDs)
@@ -394,120 +396,69 @@ public class GameCalculation : MonoBehaviour
 
         this.fullRowAnimationTime = 0f;
         this.animateFullRow = true;
-
-        await Task.Delay(3000);
-
-        foreach (int row in this.fullRowIDs)
-        {
-            for (int col = 0; col < this.Matrix.GetLength(0); col++)
-            {
-                Destroy(this.Matrix[col, row + offset].Visual);
-                this.Matrix[col, row + offset] = null;
-            }
-
-            List<int> rowsAboveFullRows = Enumerable.Range(0, row + offset).ToList(); // Asked AI whats the fastet way to create a list of ints as 0-x
-            List<Block> movableRowsShape = new List<Block>();
-
-            foreach (int downMovableRow in rowsAboveFullRows)
-            {
-                for (int col = 0; col < this.Matrix.GetLength(0); col++)
-                {
-                    if (this.Matrix[col, downMovableRow] != null)
-                        movableRowsShape.Add(this.Matrix[col, downMovableRow]);
-                }
-            }
-
-            if
-            (
-                await this.TryMoveShape
-                    (
-                        (int)MoveDirection.HorizontalMoveDirection.Dont,
-                        (int)MoveDirection.VerticalMoveDirection.Down,
-                        movableRowsShape.ToArray()
-                    )
-            )
-            {
-                this.TryMoveVisualShape
-                    (
-                        (int)MoveDirection.HorizontalMoveDirection.Dont,
-                        (int)MoveDirection.VerticalMoveDirection.Down,
-                        movableRowsShape.ToArray()
-                    );
-            }
-        }
-
-        this.HandleInfoText();
-        this.fullRowIDs.Clear();
     }
 
-    private async Task<bool> TryRotateShapeCounterClockWise(Block[] shape)
-    {
-        await this.boardLock.WaitAsync();
+    private bool TryRotateShapeCounterClockWise(Block[] shape)
+    {      
+        if (!this.CheckIfClearBelow(shape))
+            return false;
 
-        try
+        int xPivot = 0;
+        int yPivot = 0;
+
+        int xMovingVector = 0;
+        int yMovingVector = 0;
+
+        foreach (Block block in shape)
         {
-            if (!this.CheckIfClearBelow(shape))
+            if (block.IsRotateable == true)
+            {
+                if (block.IsPivot)
+                {
+                    xPivot = block.PositionX;
+                    yPivot = block.PositionY;
+                }
+            }
+            else
+                return false;
+        }
+
+        List<(int, int)> movingVectors = new List<(int, int)>();
+
+        foreach (Block block in shape)
+        {
+            xMovingVector = block.PositionY - yPivot;
+            yMovingVector = -(block.PositionX - xPivot);
+
+            int newX = xPivot + xMovingVector;
+            int newY = yPivot + yMovingVector;
+
+            if (newX < 0 || newX >= this.Matrix.GetLength(0) || newY < 0 || newY >= this.Matrix.GetLength(1))
                 return false;
 
-            int xPivot = 0;
-            int yPivot = 0;
 
-            int xMovingVector = 0;
-            int yMovingVector = 0;
+            Block? destination = this.Matrix[newX, newY];
 
-            foreach (Block block in shape)
-            {
-                if (block.IsRotateable == true)
-                {
-                    if (block.IsPivot)
-                    {
-                        xPivot = block.PositionX;
-                        yPivot = block.PositionY;
-                    }
-                }
-                else
-                    return false;
-            }
+            if (destination != null && !shape.Contains(destination) && destination.IsStopped)
+                return false;
 
-            List<(int, int)> movingVectors = new List<(int, int)>();
-
-            foreach (Block block in shape)
-            {
-                xMovingVector = block.PositionY - yPivot;
-                yMovingVector = -(block.PositionX - xPivot);
-
-                int newX = xPivot + xMovingVector;
-                int newY = yPivot + yMovingVector;
-
-                if (newX < 0 || newX >= this.Matrix.GetLength(0) || newY < 0 || newY >= this.Matrix.GetLength(1))
-                    return false;
-
-
-                Block? destination = this.Matrix[newX, newY];
-
-                if (destination != null && !shape.Contains(destination) && destination.IsStopped)
-                    return false;
-
-                movingVectors.Add((xMovingVector, yMovingVector));
-            }
-
-            foreach (Block block in shape)
-            {
-                this.Matrix[block.PositionX, block.PositionY] = null;
-            }
-
-            for (int i = 0; i < shape.Length; i++)
-            {
-                shape[i].PositionX = xPivot + movingVectors[i].Item1;
-                shape[i].PositionY = yPivot + movingVectors[i].Item2;
-
-                this.Matrix[xPivot + movingVectors[i].Item1, yPivot + movingVectors[i].Item2] = shape[i];
-            }
+            movingVectors.Add((xMovingVector, yMovingVector));
         }
-        finally
+
+        foreach (Block block in shape)
         {
-            this.boardLock.Release();
+            this.Matrix[block.PositionX, block.PositionY] = null;
         }
+
+        for (int i = 0; i < shape.Length; i++)
+        {
+            shape[i].PositionX = xPivot + movingVectors[i].Item1;
+            shape[i].PositionY = yPivot + movingVectors[i].Item2;
+
+            this.Matrix[xPivot + movingVectors[i].Item1, yPivot + movingVectors[i].Item2] = shape[i];
+        }
+        
+        
 
         return true;
     }
@@ -606,6 +557,9 @@ public class GameCalculation : MonoBehaviour
     {
         foreach (Block block in this.currentShape)
         {
+            if (block.Visual == null)
+                continue;
+
             Vector3 targetPosition =
                 this.BoardStartPosition +
                 new Vector3(block.PositionX * this.BlockLength, block.PositionY * -this.BlockLength, -1f);
@@ -708,7 +662,6 @@ public class GameCalculation : MonoBehaviour
 
     private void AnimateFullRows()
     {
-        bool isWhite = false;
         List<int[]> originalcolors = new List<int[]>();
 
         foreach (int row in this.fullRowIDs)
@@ -792,6 +745,8 @@ public class GameCalculation : MonoBehaviour
 
             this.animateFullRow = false;
             this.fullRowAnimationTime = 0f;
+
+            this.ClearFullRows();
             originalcolors.Clear();
         }
     }
@@ -849,6 +804,80 @@ public class GameCalculation : MonoBehaviour
             return false;
     }
 
+    private void ClearFullRows() 
+    {
+        int offset = 0;
+
+        foreach (int row in this.fullRowIDs)
+        {
+            for (int col = 0; col < this.Matrix.GetLength(0); col++)
+            {
+                Destroy(this.Matrix[col, row + offset].Visual);
+                this.Matrix[col, row + offset] = null;
+            }
+
+            List<int> rowsAboveFullRows = Enumerable.Range(0, row + offset).ToList(); // Asked AI whats the fastet way to create a list of ints as 0-x
+            List<Block> movableRowsShape = new List<Block>();
+
+            foreach (int downMovableRow in rowsAboveFullRows)
+            {
+                for (int col = 0; col < this.Matrix.GetLength(0); col++)
+                {
+                    if (this.Matrix[col, downMovableRow] != null)
+                        movableRowsShape.Add(this.Matrix[col, downMovableRow]);
+                }
+            }
+
+            if
+            (
+                this.TryMoveShape
+                    (
+                        (int)MoveDirection.HorizontalMoveDirection.Dont,
+                        (int)MoveDirection.VerticalMoveDirection.Down,
+                        movableRowsShape.ToArray()
+                    )
+            )
+            {
+                this.TryMoveVisualShape
+                    (
+                        (int)MoveDirection.HorizontalMoveDirection.Dont,
+                        (int)MoveDirection.VerticalMoveDirection.Down,
+                        movableRowsShape.ToArray()
+                    );
+            }
+        }
+
+        this.HandleInfoText();
+        this.fullRowIDs.Clear();
+    }
+
+
     #endregion
+
+    private void GameEndHandler()
+    {
+        this.transform.root.gameObject.SetActive(false);
+        this.PauseMenu.SetActive(true);
+
+        HandleFinalScores();
+        Time.timeScale = 0f;
+    }
+
+    private void HandleFinalScores()
+    {
+        if (this.TotalScoreObject.TryGetComponent(out TextMeshProUGUI TotalScoreTextUI))
+            TotalScoreTextUI.text = $"Total Score: {this.currentScore}";
+
+        if (this.HighScoreObject.TryGetComponent(out TextMeshProUGUI highScoreObjectText))
+            if (!PlayerPrefs.HasKey("HighScoreTetris"))
+                highScoreObjectText.text = $"High Score: 0";
+            else
+                highScoreObjectText.text = $"High Score: {PlayerPrefs.GetInt("HighScoreTetris")}";
+
+        if (this.currentScore > PlayerPrefs.GetInt("HighScoreTetris"))
+            PlayerPrefs.SetInt("HighScoreTetris", this.currentScore);
+
+       
+    }
 }
 

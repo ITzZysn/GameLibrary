@@ -4,21 +4,16 @@ using UnityEngine.SceneManagement;
 
 public class MainMenu : MonoBehaviour
 {
-    public GameObject InputSystem;
-
-    private void Start()
-    {
-        DontDestroyOnLoad(this.InputSystem);
-    }
-
     public void StartTetris()
     {
         SceneManager.LoadScene("Tetris");
+        Time.timeScale = 1.0f;
     }
 
     public void StartSnake()
     {
         SceneManager.LoadScene("Snake");
+        Time.timeScale = 1.0f;
     }
 
     public void ExitLibrary()
