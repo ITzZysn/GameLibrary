@@ -2,21 +2,24 @@ using Assets.Scripts.Snake;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class SnakeGameCalculation : MonoBehaviour
 {
-    public GameObject Square;
+    public GameObject SnakeBody;
+    public GameObject SnakeHead;
+    public GameObject SnakeTail;
     public GameObject AppleVisual;
 
-    private float BlockLength;
+    [SerializeField] private float BlockLength = 0.4f;
     private float timer = 0;
     private float tickRate = 0.5f;
     private bool isProcessingInput = false;
 
-    private FieldSquare[,] playingField = new FieldSquare[10, 20];
+    private FieldSquare[,] playingField = new FieldSquare[10, 10];
     private List<SnakeBody> snake;
-    private FieldSquare squareBehind;
+    private Vector2Int squareBehind;
     private Apple apple;
 
     private Vector3 BoardStartPosition = new(-1.8f, 3.5f, 0f);
@@ -26,9 +29,9 @@ public class SnakeGameCalculation : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
-        this.BlockLength = this.Square.transform.localScale.x;
-
         this.SpawnSnake();
+        this.UpdateHeadVisual();
+
         this.AppleGeneration(this.BoardStartPosition);
 
         InputCollector.Instance.ActionReceivedInput += this.ProcessInput;
@@ -93,6 +96,9 @@ public class SnakeGameCalculation : MonoBehaviour
 
     private bool TryMoveSnake(SnakeBody[] currentSnake, SnakeDirection direction)
     {
+        this.squareBehind.x = currentSnake[^1].PositionX;
+        this.squareBehind.y = currentSnake[^1].PositionY;
+
         int directionX;
         int directionY;
 
@@ -138,10 +144,20 @@ public class SnakeGameCalculation : MonoBehaviour
 
                 if (destination is Apple)
                 {
+                    Destroy(this.snake[^1].Visual);
                     Destroy(this.apple.Visual);
                     this.apple = null;
 
+                    this.snake.Insert(this.snake.Count - 1, new(this.snake[^1].PositionX, this.snake[^1].PositionY, this.SnakeBody));
+                    this.snake[^1] = new(this.squareBehind.x, this.squareBehind.y, this.SnakeTail);                                    
+
+                    SnakeBody[] newTail = new SnakeBody[2] { this.snake[^1], this.snake[^2] };
+
+                    this.NewSquares(newTail, BoardStartPosition);
                     this.AppleGeneration(this.BoardStartPosition);
+
+                    this.UpdateSnakeColors();
+                    //this.UpdateSnakeScale();
                 }
             }
             else
@@ -191,11 +207,8 @@ public class SnakeGameCalculation : MonoBehaviour
 
         this.snake?.Clear();
 
-        this.snake.Add(new(6, 4));
-        this.snake.Add(new(5, 4));
-        this.snake.Add(new(4, 4));
-        this.snake.Add(new(3, 4));
-
+        this.snake.Add(new(5, 4, this.SnakeHead));
+        this.snake.Add(new(4, 4, this.SnakeTail));
 
         foreach (SnakeBody body in this.snake)
         {
@@ -203,6 +216,9 @@ public class SnakeGameCalculation : MonoBehaviour
         }
 
         this.NewSquares(this.snake.ToArray(), this.BoardStartPosition);
+
+        this.UpdateSnakeColors();
+        //this.UpdateSnakeScale();
     }
 
     private void ProcessInput(Vector2 delta)
@@ -251,7 +267,9 @@ public class SnakeGameCalculation : MonoBehaviour
                     this.isProcessingInput = true;
                 }
             }
-        }      
+        }
+
+        this.UpdateHeadVisual();
     }
 
     //private void MoveVisualSnake(SnakeBody[] currentSnake, SnakeDirection direction)
@@ -363,7 +381,7 @@ public class SnakeGameCalculation : MonoBehaviour
         {
             Vector3 VisualPlacementPosition = startPosition + new Vector3(block.PositionX * this.BlockLength, block.PositionY * -this.BlockLength, -1f);
 
-            GameObject CurrentVisualBlock = Instantiate(this.Square, VisualPlacementPosition, Quaternion.identity);
+            GameObject CurrentVisualBlock = Instantiate(block.Visual, VisualPlacementPosition, Quaternion.identity);
 
             CurrentVisualBlock.transform.SetParent(this.transform);
 
@@ -397,4 +415,51 @@ public class SnakeGameCalculation : MonoBehaviour
 
         this.apple.Visual = Instantiate(this.apple.Visual, VisualPlacementPosition, Quaternion.identity);
     }
+
+    private void UpdateHeadVisual()
+    {
+        SnakeBody head = this.snake[0];
+
+        float rotation = this.nextMoveDirection switch
+        {
+            SnakeDirection.Right => 270f,
+            SnakeDirection.Up => 0f,
+            SnakeDirection.Left => 90f,
+            SnakeDirection.Down => 180f,
+            _ => 0f
+        };
+
+        Vector3 originalheadscale = head.Visual.transform.localScale;
+
+        head.Visual.transform.localRotation = Quaternion.Euler(0f, 0f, rotation);
+        head.Visual.transform.localScale = originalheadscale;
+    }
+
+    private void UpdateSnakeColors()
+    {
+        for (int i = 0; i < this.snake.Count; i++)
+        {
+            float t = (float)i / Mathf.Max(1, this.snake.Count - 1);
+
+            Color color = Color.Lerp(
+                new Color(0.2f, 0.8f, 0.3f),
+                new Color(0.05f, 0.4f, 0.1f),
+                t
+            );
+
+            this.snake[i].Visual.GetComponent<SpriteRenderer>().color = color;
+        }
+    }
+
+    //private void UpdateSnakeScale()
+    //{
+    //    for (int i = 0; i < this.snake.Count; i++)
+    //    {
+    //        float t = (float)i / Mathf.Max(1, this.snake.Count - 1);
+
+    //        Vector3 scale = Vector3.Lerp(this.SnakeHead.transform.localScale / 4, this.SnakeTail.transform.localScale / 4, t);
+
+    //        this.snake[i].Visual.transform.localScale = scale;
+    //    }
+    //}
 }
