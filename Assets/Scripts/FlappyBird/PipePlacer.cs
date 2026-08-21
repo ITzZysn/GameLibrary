@@ -43,11 +43,11 @@ public class PipePlacer : MonoBehaviour
         this.gapHeight = Mathf.Clamp(Random.Range(this.lastGapHeight - 2, this.lastGapHeight + 2), this.minGapHeight, this.maxGapHeight);
 
         GameObject instantiatedPipe = Instantiate(this.Pipe, this.startPostion + new Vector2(offset, this.gapHeight + 6.5f), Quaternion.identity);
-        PipeMovement pipeMovement = instantiatedPipe.AddComponent<PipeMovement>();
+        Movement pipeMovement = instantiatedPipe.AddComponent<Movement>();
         pipeMovement.Initialize(this.duration + offset / 2.1f, this.startPostion + new Vector2(offset, this.gapHeight + 6.5f), this.endPosition + new Vector2(0, this.gapHeight + 6.5f));
 
         instantiatedPipe = Instantiate(this.Pipe, this.startPostion + new Vector2(offset, this.gapHeight - 6.5f), Quaternion.identity);
-        pipeMovement = instantiatedPipe.AddComponent<PipeMovement>();
+        pipeMovement = instantiatedPipe.AddComponent<Movement>();
         pipeMovement.Initialize(this.duration + offset / 2.1f, this.startPostion + new Vector2(offset, this.gapHeight - 6.5f), this.endPosition + new Vector2(0, this.gapHeight - 6.5f));
     }
 }

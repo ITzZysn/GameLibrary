@@ -1,7 +1,7 @@
 using UnityEngine;
 using static UnityEngine.GraphicsBuffer;
 
-public class PipeMovement : MonoBehaviour
+public class Movement : MonoBehaviour
 {
     private float timer;
     private float tickRate;
