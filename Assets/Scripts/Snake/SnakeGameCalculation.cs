@@ -390,6 +390,11 @@ public class SnakeGameCalculation : MonoBehaviour
 
     private void NewGame()
     {
+        foreach(Transform child in this.transform)
+        {
+            Destroy(child.gameObject);
+        }
+
         this.PauseMenu.SetActive(false);
         this.transform.root.gameObject.SetActive(true);
 
