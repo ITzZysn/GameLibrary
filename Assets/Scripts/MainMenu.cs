@@ -16,6 +16,12 @@ public class MainMenu : MonoBehaviour
         Time.timeScale = 1.0f;
     }
 
+    public void StartFlappyBird()
+    {
+        SceneManager.LoadScene("FlappyBird");
+        Time.timeScale = 1.0f;
+    }
+
     public void ExitLibrary()
     {
         Application.Quit();
