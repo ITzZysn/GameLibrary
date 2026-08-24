@@ -17,5 +17,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Snake.unity
     guid: 31e03ce49b7b1764c95309da5323b32f
+  - enabled: 1
+    path: Assets/Scenes/FlappyBird.unity
+    guid: bbaaf423b2b862643b0d49819ac671f4
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

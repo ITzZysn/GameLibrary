@@ -43,6 +43,7 @@ public class BGPlacer : MonoBehaviour
         Movement pipeMovement = instantiatedPipe.AddComponent<Movement>();
         pipeMovement.Initialize(this.duration + offset, this.startPostion + new Vector2(offset, 0f), this.endPosition);
 
+        instantiatedPipe.transform.SetParent(this.transform);
         instantiatedPipe.transform.Rotate(rotation);
 
     }

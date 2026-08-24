@@ -33,12 +33,13 @@ public class InputCollector : MonoBehaviour
     private Vector2 keyDelta;
 
     private InputAction PressAction;
+    private InputSystem_Actions inputActions;
 
     private void Awake()
     {
         this.OnDisable();
 
-        InputSystem_Actions inputActions = new InputSystem_Actions();
+        this.inputActions = new InputSystem_Actions();
 
         this.touchPressAction = inputActions.Controls.TouchPress;
         this.touchPositionAction = inputActions.Controls.TouchPosition;
@@ -67,6 +68,8 @@ public class InputCollector : MonoBehaviour
         this.touchPositionAction?.Disable();
         this.keyboardAction?.Disable();
         this.PressAction?.Disable();
+
+        this.inputActions?.Dispose();
     }
 
     private void Update()
@@ -140,6 +143,4 @@ public class InputCollector : MonoBehaviour
 
         InputCollector.Instance.ActionReceivedInputDelta2?.Invoke(this.keyDelta);
     }   
-
-    
 }

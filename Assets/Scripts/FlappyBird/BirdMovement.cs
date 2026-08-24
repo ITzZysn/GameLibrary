@@ -1,11 +1,15 @@
 using System;
+using TMPro;
 using UnityEngine;
 
 public class BirdMovement : MonoBehaviour
 {
     public Action PointGainAction;
+    public Action CollisionAction;
+
     private float gravity = 5.5f;
     private float speed = 0f;
+    private float rotationVelocity;
 
     private void Start()
     {
@@ -15,6 +19,25 @@ public class BirdMovement : MonoBehaviour
     private void Update()
     {
         this.BirdFlight();
+        this.UpdateBirdRotation();
+    }
+
+    private void UpdateBirdRotation() //AI
+    {
+
+        float targetAngle = Mathf.Clamp(this.speed * 10f, -90f, 30f); 
+
+        float currentAngle = this.transform.eulerAngles.z;
+
+        float newAngle = Mathf.SmoothDampAngle(
+            currentAngle,
+            targetAngle,
+            ref this.rotationVelocity,
+            0.15f
+        );
+
+        this.transform.rotation = Quaternion.Euler(0f, 0f, newAngle);
+        
     }
 
     private void ProcessInput()
@@ -40,7 +63,7 @@ public class BirdMovement : MonoBehaviour
     {
         if (collision.gameObject.TryGetComponent(out FlappyIDs flappyID))
             if (flappyID.ID == "Pipe")
-                this.Collision();
+                this.CollisionAction.Invoke();
     }
 
     private void OnTriggerExit2D(UnityEngine.Collider2D collision)
@@ -50,8 +73,5 @@ public class BirdMovement : MonoBehaviour
                 this.PointGainAction.Invoke();
     }
 
-    private void Collision()
-    {
-        this.gameObject.SetActive(false);
-    }
+    
 }
