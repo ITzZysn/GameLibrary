@@ -42,7 +42,8 @@ public class SnakeGameCalculation : MonoBehaviour
 
         this.AppleGeneration(this.BoardStartPosition);
 
-        InputCollector.Instance.ActionReceivedInput += this.ProcessInput;
+        InputCollector.Instance.ActionReceivedInputDelta2 += this.ProcessInput;
+
         if(this.PauseMenu.TryGetComponent(out PauseMenuSnake pauseMenuScript))
             pauseMenuScript.ActionNewGame += this.NewGame;
     }

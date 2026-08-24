@@ -83,7 +83,7 @@ public class GameCalculation : MonoBehaviour
 
         this.isFalling = true;
 
-        InputCollector.Instance.ActionReceivedInput += this.ProcessInput; 
+        InputCollector.Instance.ActionReceivedInputDelta2 += this.ProcessInput; 
     }
 
     private void Update()

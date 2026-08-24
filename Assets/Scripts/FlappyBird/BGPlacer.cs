@@ -4,7 +4,7 @@ public class BGPlacer : MonoBehaviour
 {
     public GameObject BackGround;
 
-    private Vector2 startPostion = new(6f, 0f);
+    private Vector2 startPostion = new(5.9f, 0f);
     private Vector2 endPosition = new(-12f, 0f);
 
     private float duration = 18f;

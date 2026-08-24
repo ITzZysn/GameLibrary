@@ -6,7 +6,9 @@ public class InputCollector : MonoBehaviour
 {
     public static InputCollector Instance = new InputCollector();
 
-    public Action<Vector2> ActionReceivedInput; 
+    public Action<Vector2> ActionReceivedInputDelta2;
+
+    public Action ActionReceivedInputPress;
 
     [Header("Phone Input System")]
     private InputAction touchPressAction;
@@ -30,6 +32,8 @@ public class InputCollector : MonoBehaviour
     private Vector2 swipeDelta;
     private Vector2 keyDelta;
 
+    private InputAction PressAction;
+
     private void Awake()
     {
         this.OnDisable();
@@ -39,10 +43,12 @@ public class InputCollector : MonoBehaviour
         this.touchPressAction = inputActions.Controls.TouchPress;
         this.touchPositionAction = inputActions.Controls.TouchPosition;
         this.keyboardAction = inputActions.Controls.KeyboardControl;
+        this.PressAction = inputActions.Controls.Flap;
 
         this.touchPressAction?.Enable();
         this.touchPositionAction?.Enable();
         this.keyboardAction?.Enable();
+        this.PressAction?.Enable();
     }
 
     private void OnEnable()
@@ -50,6 +56,9 @@ public class InputCollector : MonoBehaviour
         this.touchPressAction?.Enable();
         this.touchPositionAction?.Enable();
         this.keyboardAction?.Enable();
+        this.PressAction?.Enable();
+
+        this.PressAction.performed += DetectPress;
     }
 
     private void OnDisable()
@@ -57,12 +66,18 @@ public class InputCollector : MonoBehaviour
         this.touchPressAction?.Disable();
         this.touchPositionAction?.Disable();
         this.keyboardAction?.Disable();
+        this.PressAction?.Disable();
     }
 
     private void Update()
     {
         this.DetectSwipe();
         this.DetectKeyStrokes();
+    }
+
+    private void DetectPress(InputAction.CallbackContext context)
+    {
+        InputCollector.Instance.ActionReceivedInputPress?.Invoke();
     }
 
     private void DetectSwipe()
@@ -95,7 +110,7 @@ public class InputCollector : MonoBehaviour
 
         this.swipeProcessed = true;
 
-        InputCollector.Instance.ActionReceivedInput.Invoke(this.swipeDelta);
+        InputCollector.Instance.ActionReceivedInputDelta2?.Invoke(this.swipeDelta);
     }
 
     private void DetectKeyStrokes()
@@ -112,7 +127,7 @@ public class InputCollector : MonoBehaviour
         {
             this.keyboardHoldTime = Time.time;
 
-            InputCollector.Instance.ActionReceivedInput.Invoke(this.keyDelta);
+            InputCollector.Instance.ActionReceivedInputDelta2?.Invoke(this.keyDelta);
             this.nextKeyboardInputTime = Time.time + this.keyboardInitialDelay;
 
             return;
@@ -123,6 +138,8 @@ public class InputCollector : MonoBehaviour
 
         this.nextKeyboardInputTime = Time.time + this.keyboardRepeatDelay;
 
-        InputCollector.Instance.ActionReceivedInput.Invoke(this.keyDelta);
+        InputCollector.Instance.ActionReceivedInputDelta2?.Invoke(this.keyDelta);
     }   
+
+    
 }
