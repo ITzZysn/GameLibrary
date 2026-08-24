@@ -127,16 +127,16 @@ public class GameCalculation : MonoBehaviour
                     (
                         this.TryMoveShape
                         (
-                            (int)MoveDirection.HorizontalMoveDirection.Left,
-                            (int)MoveDirection.VerticalMoveDirection.Dont,
+                            (int)HorizontalMoveDirection.Left,
+                            (int)VerticalMoveDirection.Dont,
                             this.currentShape
                         )
                     )
                     {
                         this.TryMoveVisualShape
                         (
-                            (int)MoveDirection.HorizontalMoveDirection.Left,
-                            (int)MoveDirection.VerticalMoveDirection.Dont,
+                            (int)HorizontalMoveDirection.Left,
+                            (int)VerticalMoveDirection.Dont,
                             this.currentShape
                         );
                     }
@@ -147,16 +147,16 @@ public class GameCalculation : MonoBehaviour
                     (
                         this.TryMoveShape
                         (
-                            (int)MoveDirection.HorizontalMoveDirection.Right,
-                            (int)MoveDirection.VerticalMoveDirection.Dont,
+                            (int)HorizontalMoveDirection.Right,
+                            (int)VerticalMoveDirection.Dont,
                             this.currentShape
                         )
                     )
                     {
                         this.TryMoveVisualShape
                         (
-                            (int)MoveDirection.HorizontalMoveDirection.Right,
-                            (int)MoveDirection.VerticalMoveDirection.Dont,
+                            (int)HorizontalMoveDirection.Right,
+                            (int)VerticalMoveDirection.Dont,
                             this.currentShape
                         );
                     }
@@ -177,16 +177,16 @@ public class GameCalculation : MonoBehaviour
                     (
                          this.TryMoveShape
                          (
-                             (int)MoveDirection.HorizontalMoveDirection.Dont,
-                             (int)MoveDirection.VerticalMoveDirection.Down,
+                             (int)HorizontalMoveDirection.Dont,
+                             (int)VerticalMoveDirection.Down,
                              this.currentShape
                          )
                     )
                     {
                         this.TryMoveVisualShape
                         (
-                            (int)MoveDirection.HorizontalMoveDirection.Dont,
-                            (int)MoveDirection.VerticalMoveDirection.Down,
+                            (int)HorizontalMoveDirection.Dont,
+                            (int)VerticalMoveDirection.Down,
                             this.currentShape
                         );
                     }
@@ -211,8 +211,8 @@ public class GameCalculation : MonoBehaviour
             this.isFalling =
                     this.TryMoveShape
                     (
-                        (int)MoveDirection.HorizontalMoveDirection.Dont,
-                        (int)MoveDirection.VerticalMoveDirection.Down,
+                        (int)HorizontalMoveDirection.Dont,
+                        (int)VerticalMoveDirection.Down,
                         this.currentShape
                     );
         }
@@ -832,16 +832,16 @@ public class GameCalculation : MonoBehaviour
             (
                 this.TryMoveShape
                     (
-                        (int)MoveDirection.HorizontalMoveDirection.Dont,
-                        (int)MoveDirection.VerticalMoveDirection.Down,
+                        (int)HorizontalMoveDirection.Dont,
+                        (int)VerticalMoveDirection.Down,
                         movableRowsShape.ToArray()
                     )
             )
             {
                 this.TryMoveVisualShape
                     (
-                        (int)MoveDirection.HorizontalMoveDirection.Dont,
-                        (int)MoveDirection.VerticalMoveDirection.Down,
+                        (int)HorizontalMoveDirection.Dont,
+                        (int)VerticalMoveDirection.Down,
                         movableRowsShape.ToArray()
                     );
             }

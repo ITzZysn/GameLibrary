@@ -13,6 +13,7 @@ public class BirdMovement : MonoBehaviour
 
     private void Start()
     {
+        Time.timeScale = 1f;
         InputCollector.Instance.ActionReceivedInputPress += this.ProcessInput;
     }
 
@@ -20,6 +21,7 @@ public class BirdMovement : MonoBehaviour
     {
         this.BirdFlight();
         this.UpdateBirdRotation();
+        this.CheckBottomAndTop();
     }
 
     private void UpdateBirdRotation() //AI
@@ -73,5 +75,27 @@ public class BirdMovement : MonoBehaviour
                 this.PointGainAction.Invoke();
     }
 
-    
+    private void CheckBottomAndTop()
+    {
+        float bottom = Camera.main.ScreenToWorldPoint(
+            new Vector3(0, 0, -Camera.main.transform.position.z)
+        ).y;
+
+        float birdBottom = this.transform.position.y - GetComponent<Collider2D>().bounds.extents.y;
+
+        if (birdBottom <= bottom)
+        {
+            this.CollisionAction.Invoke();
+        }
+
+        float top = Camera.main.ScreenToWorldPoint(
+            new Vector3(0, Screen.height, -Camera.main.transform.position.z)).y;
+
+        float birdtop = this.transform.position.y + GetComponent<Collider2D>().bounds.extents.y;
+
+        if (birdtop >= top)
+        {
+            this.CollisionAction.Invoke();
+        }
+    }
 }
