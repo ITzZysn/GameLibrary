@@ -4,7 +4,8 @@ using System.Text;
 
 namespace Assets.Scripts.PacMan
 {
-    internal class PacFood
+    public class PacFood: Tile
     {
+
     }
 }
