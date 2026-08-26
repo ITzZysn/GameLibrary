@@ -1,10 +1,13 @@
-using System;
+using System.Collections.Generic;
+using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
 
 public class PacmanCalculation : MonoBehaviour
 {
-    private Vector2 boardStartPosition = new(-1.8f, 3.5f);
+    public GameObject PauseMenu;
+
+    private Vector2 boardStartPosition = new(-1.9f, 1.9f);
 
     private float timer = 0f;
     private float tickRate = 0.2f;
@@ -18,31 +21,51 @@ public class PacmanCalculation : MonoBehaviour
     private VerticalMoveDirection nextVerticalMoveDirection = VerticalMoveDirection.Dont;
 
     private MoveableTile pacmanScript;
+    private MoveableTile redGhostScript;
+    private MoveableTile blueGhostScript;
+    private MoveableTile orangeGhostScript;
+    private MoveableTile pinkGhostScript;
 
     private PacMapGeneration pacmanMapGeneration; 
 
-    private Tile[,] matrix = new Tile[10, 20];
+    private Tile[,] matrix = new Tile[20, 20];
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
         Debug.Log("START");
 
         this.pacmanMapGeneration = this.AddComponent<PacMapGeneration>();
 
-        Vector2Int[] pacmanPosition;
+        MoveableTile[] moveableTiles;
 
-        (this.matrix, pacmanPosition) = this.pacmanMapGeneration.CreateMap(this.boardStartPosition, 0.4f);
+        (this.matrix, moveableTiles) = this.pacmanMapGeneration.CreateMap(this.boardStartPosition, 0.2f);
 
         Debug.Log("MAP CREATED");
 
-        this.matrix[pacmanPosition.x, pacmanPosition.y].TryGetComponent(out this.pacmanScript);
-
-        Debug.Log("PACMAN FOUND");
+        foreach(MoveableTile moveableTile in moveableTiles)
+        {
+            switch (moveableTile.ID)
+            {
+                case TileID.pacman:
+                    this.pacmanScript = moveableTile;
+                    break;
+                case TileID.redghost:
+                    this.redGhostScript = moveableTile;
+                    break;
+                case TileID.blueghost:
+                    this.blueGhostScript = moveableTile;
+                    break;
+                case TileID.orangeghost:
+                    this.orangeGhostScript = moveableTile;
+                    break;
+                case TileID.pinkghost:
+                    this.pinkGhostScript = moveableTile;
+                    break;
+            }
+        }
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
         this.timer += Time.deltaTime;
 
@@ -79,11 +102,7 @@ public class PacmanCalculation : MonoBehaviour
             this.nextHorizontalMoveDirection = HorizontalMoveDirection.Dont;
             this.nextVerticalMoveDirection = VerticalMoveDirection.Dont;
 
-            this.matrix[currentPosition.x, currentPosition.y] = null;
-
             Vector2Int newPosition = this.pacmanScript.MoveTile(this.currentHorizontalMoveDirection, this.currentVerticalMoveDirection);
-
-            this.matrix[newPosition.x, newPosition.y] = this.pacmanScript;
         }
         else if 
         (
@@ -97,12 +116,10 @@ public class PacmanCalculation : MonoBehaviour
             this.matrix[currentPosition.x + (int)this.currentHorizontalMoveDirection, currentPosition.y + (int)this.currentVerticalMoveDirection]?.ID != TileID.ghostwall
         )
         {
-            this.matrix[currentPosition.x, currentPosition.y] = null;
-
             Vector2Int newPosition = this.pacmanScript.MoveTile(this.currentHorizontalMoveDirection, this.currentVerticalMoveDirection);
-
-            this.matrix[newPosition.x, newPosition.y] = this.pacmanScript;
         }
+
+        this.GhostHandler();
     }
 
     private void ProcessInput(Vector2 delta)
@@ -145,7 +162,136 @@ public class PacmanCalculation : MonoBehaviour
         this.isProcessingInput = false;
     }
 
-    private void GhostCalculation()
+    private void GhostHandler()
+    {
+        Vector2Int MovePosition = Vector2Int.zero;
+        MovePosition = this.CalculateBestGhostMovementOption( this.CalculateGhostMovementPossibilities(this.redGhostScript), this.pacmanScript.matrixPosition, this.redGhostScript.matrixPosition);
+
+        Vector2Int DistanceVector = MovePosition - this.redGhostScript.matrixPosition;
+
+        this.redGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
+
+        MovePosition = this.CalculateBestGhostMovementOption(this.CalculateGhostMovementPossibilities(this.orangeGhostScript), this.redGhostScript.matrixPosition + (this.pacmanScript.matrixPosition - redGhostScript.matrixPosition) / 2, this.orangeGhostScript.matrixPosition);
+
+        DistanceVector = MovePosition - this.orangeGhostScript.matrixPosition;
+
+        this.orangeGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
+
+        MovePosition = this.CalculateBestGhostMovementOption(this.CalculateGhostMovementPossibilities(this.pinkGhostScript), this.pacmanScript.matrixPosition +
+            new Vector2Int((int) this.pacmanScript.currentHorizontalMoveDirection * 4, (int) this.pacmanScript.currentVerticalMoveDirection * 4) , this.pinkGhostScript.matrixPosition);
+
+        DistanceVector = MovePosition - this.pinkGhostScript.matrixPosition;
+
+        this.pinkGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
+
+        MovePosition = this.CalculateBestGhostMovementOption(this.CalculateGhostMovementPossibilities(this.blueGhostScript), this.pacmanScript.matrixPosition, this.blueGhostScript.matrixPosition);
+
+        DistanceVector = MovePosition - this.blueGhostScript.matrixPosition;
+
+        this.blueGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
+    }
+
+    private Vector2Int[] CalculateGhostMovementPossibilities(MoveableTile ghostScript)
+    {
+        List<Vector2Int> possiblePositions = new List<Vector2Int>();
+
+        Vector2Int possiblePosition;
+        
+       
+        for (int i = 0; i < 4; i++ )
+        {
+            possiblePosition = Vector2Int.zero;
+
+            switch (i)
+            {
+                case 0:
+                    possiblePosition = ghostScript.matrixPosition;
+                    possiblePosition.y++;
+
+                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
+                    {
+                        possiblePositions.Add(possiblePosition);
+                    }
+                break;
+
+                case 1:
+                    possiblePosition = ghostScript.matrixPosition;
+                    possiblePosition.x++;
+
+                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
+                    {
+                        possiblePositions.Add(possiblePosition);
+                    }
+                break;
+
+                case 2:
+                    possiblePosition = ghostScript.matrixPosition;
+                    possiblePosition.y--;
+
+                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
+                    {
+                        possiblePositions.Add(possiblePosition);
+                    }
+                break;
+
+                case 3:
+                    possiblePosition = ghostScript.matrixPosition;
+                    possiblePosition.x--;
+
+                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
+                    {
+                        possiblePositions.Add(possiblePosition);
+                    }
+                break;
+            }
+        }
+
+        if (ghostScript.currentVerticalMoveDirection != VerticalMoveDirection.Dont || ghostScript.currentHorizontalMoveDirection != HorizontalMoveDirection.Dont)
+        {
+            Vector2Int reversePosition = ghostScript.matrixPosition -
+            new Vector2Int(
+                (int)ghostScript.currentHorizontalMoveDirection,
+                (int)ghostScript.currentVerticalMoveDirection
+            );
+
+            int index = possiblePositions.IndexOf(reversePosition);
+
+            if (possiblePositions.Count > 1 && index != -1)
+            {
+                possiblePositions.RemoveAt(index);
+            }
+        }
+
+        return possiblePositions.ToArray();
+    }
+
+    private Vector2Int CalculateBestGhostMovementOption(Vector2Int[] possiblePositions, Vector2Int ghostTargetPosition, Vector2Int currentPosition)
+    {
+        List<float> vectorsToTarget = new List<float> ();
+
+        if(possiblePositions.Length != 0)
+        {
+            foreach (Vector2 position in possiblePositions)
+            {
+                vectorsToTarget.Add(Vector2.Distance(position, ghostTargetPosition));
+            }
+
+            float smallestDistance = vectorsToTarget.Min();
+
+            return possiblePositions[vectorsToTarget.IndexOf(smallestDistance)];
+        }
+
+        return currentPosition;     
+    }
+
+    private void DeathHandler()
+    {
+        Time.timeScale = 0.0f;
+
+        this.PauseMenu.SetActive(true);
+    }
+
+    private void RestartGame()
     {
 
     }

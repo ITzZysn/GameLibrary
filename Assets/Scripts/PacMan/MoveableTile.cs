@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class MoveableTile: Tile
 {
+    public HorizontalMoveDirection currentHorizontalMoveDirection { get; private set; } = HorizontalMoveDirection.Dont;
+    public VerticalMoveDirection currentVerticalMoveDirection { get; private set; } = VerticalMoveDirection.Dont;
+
     public override void Initialize(Vector2Int matrixposition, Vector2 boardStartPosition, float blockLength)
     {
         base.Initialize(matrixposition, boardStartPosition, blockLength);
@@ -12,6 +15,9 @@ public class MoveableTile: Tile
     public Vector2Int MoveTile(HorizontalMoveDirection horizontalMoveDirection, VerticalMoveDirection verticalMoveDirection)
     {
         this.matrixPosition += new Vector2Int((int) horizontalMoveDirection, (int) verticalMoveDirection);
+
+        this.currentHorizontalMoveDirection = horizontalMoveDirection;
+        this.currentVerticalMoveDirection = verticalMoveDirection;
 
         return this.matrixPosition;
     }

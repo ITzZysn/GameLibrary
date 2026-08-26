@@ -8,7 +8,7 @@ public class PacMapGeneration: MonoBehaviour
 {
     private Dictionary<TileID, GameObject> tilePrefabs = new();
     private TileID[,] map;
-    private Tile[,] matrix = new Tile[10,20];
+    private Tile[,] matrix = new Tile[20,20];
 
     private void Awake()
     {
@@ -17,11 +17,11 @@ public class PacMapGeneration: MonoBehaviour
         this.LoadTiles();
     }
 
-    public (Tile[,], Vector2Int[]) CreateMap(Vector2 boardStartPosition, float blockLength)
+    public (Tile[,], MoveableTile[]) CreateMap(Vector2 boardStartPosition, float blockLength)
     {
         this.GenerateIdMap();
-        Vector2Int[] pacmanPosition = this.GenerateTiles(boardStartPosition, blockLength);
-        return (this.matrix, pacmanPosition);
+        MoveableTile[] moveableTiles = this.GenerateTiles(boardStartPosition, blockLength);
+        return (this.matrix, moveableTiles);
     }
 
     private void LoadTiles()
@@ -54,94 +54,62 @@ public class PacMapGeneration: MonoBehaviour
 
     private void GenerateIdMap()
     {
-        this.map = new TileID[10, 20]
+        string[] layout =
+    {
+        "####################",
+        "#..................#",
+        "#.####.#####.####..#",
+        "#.####.#####.####..#",
+        "#..................#",
+        "#.##.###...###.##..#",
+        "#....#......##.....#",
+        "####.#.#....##.#####",
+        "#......#RBOK##.....#",
+        "#.##.#########.##..#",
+        "#........#.........#",
+        "#.####.#####.####..#",
+        "#....#.......#.....#",
+        "####.#.#####.#.#####",
+        "#..................#",
+        "#.##.###...###.##..#",
+        "#....#.......#.....#",
+        "#.##.#.#####.#.##..#",
+        "#........P.........#",
+        "####################",
+
+        // You need 40 rows total:
+        // add the remaining 20 rows here
+    };
+        this.map = new TileID[20, 20];
+
+        for (int y = 0; y < layout.Length; y++)
         {
-            // y = 0
+            for (int x = 0; x < layout[y].Length; x++)
             {
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall
-            },
+                this.map[x, y] = layout[y][x] switch
+                {
+                    '#' => TileID.wall,
+                    '.' => TileID.empty,
+                    'P' => TileID.pacman,
+                    'R' => TileID.redghost,
+                    'B' => TileID.blueghost,
+                    'O' => TileID.orangeghost,
+                    'K' => TileID.pinkghost,
+                    'G' => TileID.ghostwall,
 
-            // y = 1
-            {
-                TileID.wall, TileID.empty, TileID.empty, TileID.empty, TileID.empty,
-                TileID.empty, TileID.empty, TileID.empty, TileID.empty, TileID.pacman,
-                TileID.empty, TileID.empty, TileID.empty, TileID.empty, TileID.empty,
-                TileID.empty, TileID.empty, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 2
-            {
-                TileID.wall, TileID.empty, TileID.wall, TileID.wall, TileID.wall,
-                TileID.empty, TileID.wall, TileID.empty, TileID.empty, TileID.empty,
-                TileID.empty, TileID.empty, TileID.wall, TileID.empty, TileID.wall,
-                TileID.wall, TileID.wall, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 3
-            {
-                TileID.wall, TileID.empty, TileID.wall, TileID.empty, TileID.empty,
-                TileID.empty, TileID.wall, TileID.empty, TileID.wall, TileID.wall,
-                TileID.wall, TileID.empty, TileID.wall, TileID.empty, TileID.empty,
-                TileID.empty, TileID.wall, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 4
-            {
-                TileID.wall, TileID.empty, TileID.wall, TileID.empty, TileID.wall,
-                TileID.empty, TileID.empty, TileID.empty, TileID.empty, TileID.empty,
-                TileID.empty, TileID.empty, TileID.empty, TileID.empty, TileID.wall,
-                TileID.empty, TileID.wall, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 5
-            {
-                TileID.wall, TileID.empty, TileID.empty, TileID.empty, TileID.wall,
-                TileID.empty, TileID.empty, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.empty, TileID.empty, TileID.wall,
-                TileID.empty, TileID.empty, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 6 — top of ghost room
-            {
-                TileID.wall, TileID.empty, TileID.wall, TileID.empty, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.empty, TileID.wall, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 7 — 4 ghosts
-            {
-                TileID.wall, TileID.empty, TileID.wall, TileID.empty, TileID.empty,
-                TileID.empty, TileID.empty, TileID.ghostwall, TileID.blueghost, TileID.redghost,
-                TileID.orangeghost, TileID.pinkghost, TileID.ghostwall, TileID.empty, TileID.empty,
-                TileID.empty, TileID.wall, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 8 — bottom of ghost room
-            {
-                TileID.wall, TileID.empty, TileID.wall, TileID.empty, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.empty, TileID.wall, TileID.empty, TileID.empty, TileID.wall
-            },
-
-            // y = 9
-            {
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall,
-                TileID.wall, TileID.wall, TileID.wall, TileID.wall, TileID.wall
+                    _ => throw new Exception(
+                        $"Unknown map character '{layout[y][x]}' at ({x}, {y})"
+                    )
+                };
             }
-        };
+        }
+
 
     }
 
-    private Vector2Int[] GenerateTiles(Vector2 boardStartPosition, float blockLength)
+    private MoveableTile[] GenerateTiles(Vector2 boardStartPosition, float blockLength)
     {
-        List<Vector2Int> moveableTiles = new List<Vector2Int>();
+        List<MoveableTile> moveableTiles = new List<MoveableTile>();
 
         for (int x = 0; x < this.map.GetLength(0); x++)
         {
@@ -150,7 +118,6 @@ public class PacMapGeneration: MonoBehaviour
                 GameObject prefab;
                 GameObject tileObject;
                 Tile tile;
-                MoveableTile moveabletile;
 
                 TileID id = this.map[x, y];
 
@@ -165,50 +132,27 @@ public class PacMapGeneration: MonoBehaviour
 
                 tile = tileObject.GetComponent<Tile>();
 
-                switch (id)
+                if (tile is MoveableTile moveableTile)
                 {
-                    case TileID.pacman:
-                        moveableTiles.Add(new (x, y));
+                    moveableTiles.Add(moveableTile);
 
-                        moveabletile = tile as MoveableTile;
-                        moveabletile.Initialize(new Vector2Int(x, y), boardStartPosition, blockLength);
-                        break;
-
-                    case TileID.redghost:
-                        moveableTiles.Add(new(x, y));
-
-                        moveabletile = tile as MoveableTile;
-                        moveabletile.Initialize(new Vector2Int(x, y), boardStartPosition, blockLength);
-                        break;
-
-                    case TileID.blueghost:
-                        moveableTiles.Add(new(x, y));
-
-                        moveabletile = tile as MoveableTile;
-                        moveabletile.Initialize(new Vector2Int(x, y), boardStartPosition, blockLength);
-                        break;
-
-                    case TileID.orangeghost:
-                        moveableTiles.Add(new(x, y));
-
-                        moveabletile = tile as MoveableTile;
-                        moveabletile.Initialize(new Vector2Int(x, y), boardStartPosition, blockLength);
-                        break;
-
-                    case TileID.pinkghost:
-                        moveableTiles.Add(new(x, y));
-
-                        moveabletile = tile as MoveableTile;
-                        moveabletile.Initialize(new Vector2Int(x, y), boardStartPosition, blockLength);
-                        break;
-
-                    default:
-                        tile.Initialize(new Vector2Int(x, y), boardStartPosition, blockLength);
-                        break;
+                    moveableTile.Initialize(
+                        new Vector2Int(x, y),
+                        boardStartPosition,
+                        blockLength
+                    );
                 }
+                else
+                {
+                    tile.Initialize(
+                        new Vector2Int(x, y),
+                        boardStartPosition,
+                        blockLength
+                    );
 
-                this.matrix[x, y] = tile;
-            }
+                    this.matrix[x, y] = tile;
+                }   
+            } 
         }
 
         return moveableTiles.ToArray();
