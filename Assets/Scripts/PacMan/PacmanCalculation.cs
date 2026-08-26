@@ -34,6 +34,8 @@ public class PacmanCalculation : MonoBehaviour
     {
         Debug.Log("START");
 
+        InputCollector.Instance.ActionReceivedInputDelta2 += this.ProcessInput;
+
         this.pacmanMapGeneration = this.AddComponent<PacMapGeneration>();
 
         MoveableTile[] moveableTiles;
@@ -63,64 +65,12 @@ public class PacmanCalculation : MonoBehaviour
                     break;
             }
         }
+
+        this.pacmanScript.CollisionAction += this.DeathHandler;
+        this.pacmanScript.MoveAction += this.PacmanMovementHandler;
+        this.redGhostScript.MoveAction += this.GhostHandler;
     }
 
-    private void Update()
-    {
-        this.timer += Time.deltaTime;
-
-        if (this.timer >= this.tickRate)
-        {
-            this.timer -= this.tickRate;
-            this.GameTick();
-        }
-
-        InputCollector.Instance.ActionReceivedInputDelta2 += this.ProcessInput;
-    }
-
-    private void GameTick()
-    {
-        Vector2Int currentPosition = this.pacmanScript.matrixPosition;
-
-        if
-        (
-            currentPosition.x + (int)this.nextHorizontalMoveDirection < this.matrix.GetLength(0) &&
-            currentPosition.y + (int)this.nextVerticalMoveDirection < this.matrix.GetLength(1) &&
-
-            (this.nextHorizontalMoveDirection != HorizontalMoveDirection.Dont || this.nextVerticalMoveDirection != VerticalMoveDirection.Dont) &&
-
-            currentPosition.x + (int)this.nextHorizontalMoveDirection >= 0 &&
-            currentPosition.y + (int)this.nextVerticalMoveDirection >= 0 &&
-
-            this.matrix[currentPosition.x + (int)this.nextHorizontalMoveDirection, currentPosition.y + (int)this.nextVerticalMoveDirection]?.ID != TileID.wall &&
-            this.matrix[currentPosition.x + (int)this.nextHorizontalMoveDirection, currentPosition.y + (int)this.nextVerticalMoveDirection]?.ID != TileID.ghostwall
-        )
-        {
-            this.currentHorizontalMoveDirection = this.nextHorizontalMoveDirection;
-            this.currentVerticalMoveDirection = this.nextVerticalMoveDirection;
-
-            this.nextHorizontalMoveDirection = HorizontalMoveDirection.Dont;
-            this.nextVerticalMoveDirection = VerticalMoveDirection.Dont;
-
-            Vector2Int newPosition = this.pacmanScript.MoveTile(this.currentHorizontalMoveDirection, this.currentVerticalMoveDirection);
-        }
-        else if 
-        (
-            currentPosition.x + (int)this.currentHorizontalMoveDirection < this.matrix.GetLength(0) &&
-            currentPosition.y + (int)this.currentVerticalMoveDirection < this.matrix.GetLength(1) &&
-
-            currentPosition.x + (int)this.currentHorizontalMoveDirection >= 0 &&
-            currentPosition.y + (int)this.currentVerticalMoveDirection >= 0 &&
-
-            this.matrix[currentPosition.x + (int)this.currentHorizontalMoveDirection, currentPosition.y + (int)this.currentVerticalMoveDirection]?.ID != TileID.wall &&
-            this.matrix[currentPosition.x + (int)this.currentHorizontalMoveDirection, currentPosition.y + (int)this.currentVerticalMoveDirection]?.ID != TileID.ghostwall
-        )
-        {
-            Vector2Int newPosition = this.pacmanScript.MoveTile(this.currentHorizontalMoveDirection, this.currentVerticalMoveDirection);
-        }
-
-        this.GhostHandler();
-    }
 
     private void ProcessInput(Vector2 delta)
     {
@@ -164,30 +114,23 @@ public class PacmanCalculation : MonoBehaviour
 
     private void GhostHandler()
     {
-        Vector2Int MovePosition = Vector2Int.zero;
-        MovePosition = this.CalculateBestGhostMovementOption( this.CalculateGhostMovementPossibilities(this.redGhostScript), this.pacmanScript.matrixPosition, this.redGhostScript.matrixPosition);
+        Vector2Int MovePosition;
 
+        MovePosition = this.CalculateBestGhostMovementOption(this.CalculateGhostMovementPossibilities(this.redGhostScript), this.pacmanScript.matrixPosition, this.redGhostScript.matrixPosition);
         Vector2Int DistanceVector = MovePosition - this.redGhostScript.matrixPosition;
-
         this.redGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
 
         MovePosition = this.CalculateBestGhostMovementOption(this.CalculateGhostMovementPossibilities(this.orangeGhostScript), this.redGhostScript.matrixPosition + (this.pacmanScript.matrixPosition - redGhostScript.matrixPosition) / 2, this.orangeGhostScript.matrixPosition);
-
         DistanceVector = MovePosition - this.orangeGhostScript.matrixPosition;
-
         this.orangeGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
 
         MovePosition = this.CalculateBestGhostMovementOption(this.CalculateGhostMovementPossibilities(this.pinkGhostScript), this.pacmanScript.matrixPosition +
-            new Vector2Int((int) this.pacmanScript.currentHorizontalMoveDirection * 4, (int) this.pacmanScript.currentVerticalMoveDirection * 4) , this.pinkGhostScript.matrixPosition);
-
+            new Vector2Int((int)this.pacmanScript.currentHorizontalMoveDirection * 4, (int)this.pacmanScript.currentVerticalMoveDirection * 4), this.pinkGhostScript.matrixPosition);
         DistanceVector = MovePosition - this.pinkGhostScript.matrixPosition;
-
         this.pinkGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
 
         MovePosition = this.CalculateBestGhostMovementOption(this.CalculateGhostMovementPossibilities(this.blueGhostScript), this.pacmanScript.matrixPosition, this.blueGhostScript.matrixPosition);
-
         DistanceVector = MovePosition - this.blueGhostScript.matrixPosition;
-
         this.blueGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
     }
 
@@ -200,49 +143,30 @@ public class PacmanCalculation : MonoBehaviour
        
         for (int i = 0; i < 4; i++ )
         {
-            possiblePosition = Vector2Int.zero;
+            possiblePosition = ghostScript.matrixPosition;
 
             switch (i)
             {
                 case 0:
-                    possiblePosition = ghostScript.matrixPosition;
                     possiblePosition.y++;
-
-                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
-                    {
-                        possiblePositions.Add(possiblePosition);
-                    }
                 break;
 
                 case 1:
-                    possiblePosition = ghostScript.matrixPosition;
                     possiblePosition.x++;
-
-                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
-                    {
-                        possiblePositions.Add(possiblePosition);
-                    }
                 break;
 
                 case 2:
-                    possiblePosition = ghostScript.matrixPosition;
                     possiblePosition.y--;
-
-                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
-                    {
-                        possiblePositions.Add(possiblePosition);
-                    }
                 break;
 
                 case 3:
-                    possiblePosition = ghostScript.matrixPosition;
                     possiblePosition.x--;
-
-                    if (this.matrix[possiblePosition.x, possiblePosition.y] == null || this.matrix[possiblePosition.x, possiblePosition.y].ID == TileID.ghostwall)
-                    {
-                        possiblePositions.Add(possiblePosition);
-                    }
                 break;
+            }
+
+            if (this.matrix[possiblePosition.x, possiblePosition.y]?.ID != TileID.wall)
+            {
+                possiblePositions.Add(possiblePosition);
             }
         }
 
@@ -281,6 +205,7 @@ public class PacmanCalculation : MonoBehaviour
             return possiblePositions[vectorsToTarget.IndexOf(smallestDistance)];
         }
 
+        Debug.Log($"GHOST STUCK at {currentPosition}");
         return currentPosition;     
     }
 
@@ -294,5 +219,46 @@ public class PacmanCalculation : MonoBehaviour
     private void RestartGame()
     {
 
+    }
+
+    private void PacmanMovementHandler()
+    {
+        Vector2Int currentPosition = this.pacmanScript.matrixPosition;
+
+        if
+        (
+            (this.nextHorizontalMoveDirection != HorizontalMoveDirection.Dont || this.nextVerticalMoveDirection != VerticalMoveDirection.Dont) &&
+
+            this.matrix[currentPosition.x + (int)this.nextHorizontalMoveDirection, currentPosition.y + (int)this.nextVerticalMoveDirection]?.ID != TileID.wall &&
+            this.matrix[currentPosition.x + (int)this.nextHorizontalMoveDirection, currentPosition.y + (int)this.nextVerticalMoveDirection]?.ID != TileID.ghostwall
+        )
+        {
+            this.currentHorizontalMoveDirection = this.nextHorizontalMoveDirection;
+            this.currentVerticalMoveDirection = this.nextVerticalMoveDirection;
+
+            this.nextHorizontalMoveDirection = HorizontalMoveDirection.Dont;
+            this.nextVerticalMoveDirection = VerticalMoveDirection.Dont;
+
+            currentPosition = this.pacmanScript.MoveTile(this.currentHorizontalMoveDirection, this.currentVerticalMoveDirection);
+        }
+        else if
+        (
+            this.matrix[currentPosition.x + (int)this.currentHorizontalMoveDirection, currentPosition.y + (int)this.currentVerticalMoveDirection]?.ID != TileID.wall &&
+            this.matrix[currentPosition.x + (int)this.currentHorizontalMoveDirection, currentPosition.y + (int)this.currentVerticalMoveDirection]?.ID != TileID.ghostwall
+        )
+        {
+            currentPosition = this.pacmanScript.MoveTile(this.currentHorizontalMoveDirection, this.currentVerticalMoveDirection);
+        }
+
+        if (this.matrix[currentPosition.x, currentPosition.y]?.ID == TileID.Pellet)
+        {
+            Destroy(this.matrix[currentPosition.x, currentPosition.y]?.gameObject);
+            this.matrix[currentPosition.x, currentPosition.y] = null;
+        }
+        else if (this.matrix[currentPosition.x, currentPosition.y]?.ID == TileID.PowerPellet)
+        {
+            Destroy(this.matrix[currentPosition.x, currentPosition.y]?.gameObject);
+            this.matrix[currentPosition.x, currentPosition.y] = null;
+        }
     }
 }

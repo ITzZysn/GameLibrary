@@ -58,27 +58,25 @@ public class PacMapGeneration: MonoBehaviour
     {
         "####################",
         "#..................#",
-        "#.####.#####.####..#",
-        "#.####.#####.####..#",
+        "#.#..#.#####.#.:#..#",
+        "#.####.#...#.####..#",
         "#..................#",
-        "#.##.###...###.##..#",
-        "#....#......##.....#",
-        "####.#.#....##.#####",
-        "#......#RBOK##.....#",
-        "#.##.#########.##..#",
+        "#.######....##.##..#",
+        "#...:#....R.#......#",
+        "####.#..##G##..#####",
+        "#.......#BOK#......#",
+        "#.##..#.#####..##..#",
         "#........#.........#",
-        "#.####.#####.####..#",
-        "#....#.......#.....#",
-        "####.#.#####.#.#####",
+        "#:####.#####.####..#",
+        "#........#...#:....#",
+        "#.####.#####.#.#####",
         "#..................#",
         "#.##.###...###.##..#",
         "#....#.......#.....#",
-        "#.##.#.#####.#.##..#",
+        "#....#.#####.#.##..#",
         "#........P.........#",
         "####################",
 
-        // You need 40 rows total:
-        // add the remaining 20 rows here
     };
         this.map = new TileID[20, 20];
 
@@ -89,13 +87,14 @@ public class PacMapGeneration: MonoBehaviour
                 this.map[x, y] = layout[y][x] switch
                 {
                     '#' => TileID.wall,
-                    '.' => TileID.empty,
+                    '.' => TileID.Pellet,
                     'P' => TileID.pacman,
                     'R' => TileID.redghost,
                     'B' => TileID.blueghost,
                     'O' => TileID.orangeghost,
                     'K' => TileID.pinkghost,
                     'G' => TileID.ghostwall,
+                    ':' => TileID.PowerPellet,
 
                     _ => throw new Exception(
                         $"Unknown map character '{layout[y][x]}' at ({x}, {y})"
@@ -136,10 +135,16 @@ public class PacMapGeneration: MonoBehaviour
                 {
                     moveableTiles.Add(moveableTile);
 
+                    float moverate = 0.3f;
+
+                    if (tile.ID == TileID.pacman)
+                        moverate = 0.2f;
+
                     moveableTile.Initialize(
                         new Vector2Int(x, y),
                         boardStartPosition,
-                        blockLength
+                        blockLength,
+                        moverate
                     );
                 }
                 else

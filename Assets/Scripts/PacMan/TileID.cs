@@ -4,12 +4,13 @@ public enum TileID
 {
     empty,
     wall,
-    points,
+    Pellet,
     pacman,
     redghost,
     blueghost,
     orangeghost,
     pinkghost,
     ghostwall,
-    fruit
+    fruit,
+    PowerPellet
 }

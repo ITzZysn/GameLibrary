@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -6,10 +7,29 @@ public class MoveableTile: Tile
     public HorizontalMoveDirection currentHorizontalMoveDirection { get; private set; } = HorizontalMoveDirection.Dont;
     public VerticalMoveDirection currentVerticalMoveDirection { get; private set; } = VerticalMoveDirection.Dont;
 
-    public override void Initialize(Vector2Int matrixposition, Vector2 boardStartPosition, float blockLength)
+    public Action CollisionAction;
+    public Action MoveAction;
+
+    private float moveRate = 100000000000000000;
+    private float timer = 0;
+
+    private void Update()
+    {
+        this.timer += Time.deltaTime;
+
+        if(this.timer >= this.moveRate)
+        {
+            this.timer -= this.moveRate;
+            this.MoveAction?.Invoke();
+        }
+    }
+
+    public void Initialize(Vector2Int matrixposition, Vector2 boardStartPosition, float blockLength, float moveRate)
     {
         base.Initialize(matrixposition, boardStartPosition, blockLength);
-        StartCoroutine( this.MoveVisual(0.2f));
+        StartCoroutine( this.MoveVisual(moveRate));
+
+        this.moveRate = moveRate;
     }
 
     public Vector2Int MoveTile(HorizontalMoveDirection horizontalMoveDirection, VerticalMoveDirection verticalMoveDirection)
@@ -18,6 +38,29 @@ public class MoveableTile: Tile
 
         this.currentHorizontalMoveDirection = horizontalMoveDirection;
         this.currentVerticalMoveDirection = verticalMoveDirection;
+
+        if(horizontalMoveDirection == HorizontalMoveDirection.Dont)
+        {
+            if(verticalMoveDirection == VerticalMoveDirection.Up)
+            {
+                this.transform.Rotate(0f, 0f, 90f);
+            }
+            else
+            {
+                this.transform.Rotate(0f, 0f, -90f);
+            }
+        }
+        else
+        {
+            if(horizontalMoveDirection == HorizontalMoveDirection.Left)
+            {
+                this.transform.Rotate(0f, 0f, 180f);
+            }
+            else
+            {
+                this.transform.Rotate(0f, 0f, 0f);
+            }
+        }
 
         return this.matrixPosition;
     }
@@ -40,5 +83,10 @@ public class MoveableTile: Tile
             yield return null;
         }
         
+    }
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        this.CollisionAction.Invoke();
     }
 }

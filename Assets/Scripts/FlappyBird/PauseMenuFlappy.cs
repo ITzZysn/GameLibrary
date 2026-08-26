@@ -4,8 +4,6 @@ using UnityEngine.SceneManagement;
 
 public class PauseMenuFlappy : MonoBehaviour
 {
-    public Action ActionNewGame;
-
     public void NewGame()
     {
         SceneManager.LoadScene("FlappyBird");
@@ -17,4 +15,3 @@ public class PauseMenuFlappy : MonoBehaviour
         SceneManager.LoadScene("MainMenu");
     }
 }
-
