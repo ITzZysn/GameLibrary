@@ -8,6 +8,7 @@ public class PacmanCalculation : MonoBehaviour
     public GameObject PauseMenu;
     public Sprite FrightenedGhostSprite;
     public GameObject ScoreObject;
+    
 
     private Vector2 boardStartPosition = new(-1.9f, 1.9f);
 
