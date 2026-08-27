@@ -7,29 +7,59 @@ public class MoveableTile: Tile
     public HorizontalMoveDirection currentHorizontalMoveDirection { get; private set; } = HorizontalMoveDirection.Dont;
     public VerticalMoveDirection currentVerticalMoveDirection { get; private set; } = VerticalMoveDirection.Dont;
 
-    public Action CollisionAction;
+    public Action<Collider2D> CollisionAction;
     public Action MoveAction;
 
+    private Vector2Int StartPositionMatrix;
+
+    private float tickRate = 100000000000000000;
     private float moveRate = 100000000000000000;
+    private float RespawnTime = 6;
+
     private float timer = 0;
+    private bool isRespawning = false;
 
     private void Update()
     {
-        this.timer += Time.deltaTime;
-
-        if(this.timer >= this.moveRate)
+        if (!this.isRespawning)
         {
-            this.timer -= this.moveRate;
-            this.MoveAction?.Invoke();
+            this.timer += Time.deltaTime;
+
+            if (this.timer >= this.tickRate)
+            {
+                this.timer -= this.moveRate;
+                this.MoveAction?.Invoke();
+            }
+        }
+        else
+        {
+            this.timer += Time.deltaTime;
+
+            if (this.timer >= this.tickRate)
+            {
+                this.timer -= this.tickRate;
+
+                this.isRespawning = false;
+                this.tickRate = this.moveRate;
+
+                this.gameObject.GetComponent<Collider2D>().enabled = true;
+            }
         }
     }
 
     public void Initialize(Vector2Int matrixposition, Vector2 boardStartPosition, float blockLength, float moveRate)
     {
+        if (this.isInitialized)
+            return;
+
         base.Initialize(matrixposition, boardStartPosition, blockLength);
-        StartCoroutine( this.MoveVisual(moveRate));
+
+        this.StartPositionMatrix = matrixposition;
 
         this.moveRate = moveRate;
+        this.tickRate = this.moveRate;
+
+        StartCoroutine(this.MoveVisual());
     }
 
     public Vector2Int MoveTile(HorizontalMoveDirection horizontalMoveDirection, VerticalMoveDirection verticalMoveDirection)
@@ -39,33 +69,36 @@ public class MoveableTile: Tile
         this.currentHorizontalMoveDirection = horizontalMoveDirection;
         this.currentVerticalMoveDirection = verticalMoveDirection;
 
-        if(horizontalMoveDirection == HorizontalMoveDirection.Dont)
+        if(this.ID == TileID.pacman)
         {
-            if(verticalMoveDirection == VerticalMoveDirection.Up)
+            if (horizontalMoveDirection == HorizontalMoveDirection.Dont)
             {
-                this.transform.Rotate(0f, 0f, 90f);
+                if (verticalMoveDirection == VerticalMoveDirection.Up)
+                {
+                    this.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                }
+                else if (verticalMoveDirection == VerticalMoveDirection.Down)
+                {
+                    this.transform.rotation = Quaternion.Euler(0f, 0f, -90f);
+                }
             }
             else
             {
-                this.transform.Rotate(0f, 0f, -90f);
+                if (horizontalMoveDirection == HorizontalMoveDirection.Left)
+                {
+                    this.transform.rotation = Quaternion.Euler(0f, 0f, 180f);
+                }
+                else if (horizontalMoveDirection == HorizontalMoveDirection.Right)
+                {
+                    this.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+                }
             }
-        }
-        else
-        {
-            if(horizontalMoveDirection == HorizontalMoveDirection.Left)
-            {
-                this.transform.Rotate(0f, 0f, 180f);
-            }
-            else
-            {
-                this.transform.Rotate(0f, 0f, 0f);
-            }
-        }
+        }        
 
         return this.matrixPosition;
     }
 
-    private IEnumerator MoveVisual(float duration)
+    private IEnumerator MoveVisual()
     {
         while (true)
         {
@@ -77,7 +110,7 @@ public class MoveableTile: Tile
             this.transform.position = Vector3.MoveTowards(
                 this.transform.position,
                 target,
-                this.blockLength / duration * Time.deltaTime
+                this.blockLength / this.moveRate * Time.deltaTime
             );
 
             yield return null;
@@ -87,6 +120,18 @@ public class MoveableTile: Tile
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        this.CollisionAction.Invoke();
+        this.CollisionAction?.Invoke(collision);
+    }
+
+    public void Respawn()
+    {
+        this.isRespawning = true;
+
+        this.matrixPosition = this.StartPositionMatrix;
+
+        this.tickRate = this.RespawnTime;
+        this.timer = 0f;
+
+        this.gameObject.GetComponent<Collider2D>().enabled = false; 
     }
 }

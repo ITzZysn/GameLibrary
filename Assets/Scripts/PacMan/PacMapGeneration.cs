@@ -4,11 +4,11 @@ using System.Text;
 using UnityEngine;
 
 
-public class PacMapGeneration: MonoBehaviour
+public class PacMapGeneration : MonoBehaviour
 {
     private Dictionary<TileID, GameObject> tilePrefabs = new();
     private TileID[,] map;
-    private Tile[,] matrix = new Tile[20,20];
+    private Tile[,] matrix = new Tile[20, 20];
 
     private void Awake()
     {
@@ -120,7 +120,7 @@ public class PacMapGeneration: MonoBehaviour
 
                 TileID id = this.map[x, y];
 
-                if(id == TileID.empty)
+                if (id == TileID.empty)
                 {
                     continue;
                 }
@@ -156,8 +156,8 @@ public class PacMapGeneration: MonoBehaviour
                     );
 
                     this.matrix[x, y] = tile;
-                }   
-            } 
+                }
+            }
         }
 
         return moveableTiles.ToArray();
@@ -165,4 +165,3 @@ public class PacMapGeneration: MonoBehaviour
     }
 
 }
-
