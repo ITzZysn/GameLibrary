@@ -6,6 +6,7 @@ using UnityEngine;
 
 public class PacMapGeneration : MonoBehaviour
 {
+    private List<GameObject> generatedObjects = new();
     private Dictionary<TileID, GameObject> tilePrefabs = new();
     private TileID[,] map;
     private Tile[,] matrix = new Tile[20, 20];
@@ -59,21 +60,21 @@ public class PacMapGeneration : MonoBehaviour
             "####################",
             "#..................#",
             "#.#..#.#####.#.:#..#",
-            "#.####.#...#.####..#",
+            "#:####.#...#.####..#",
             "#..................#",
             "#.######....##.##..#",
-            "#...:#....R.#......#",
+            "#....#....R.#......#",
             "####.#..##G##..#####",
             "#.......#BOK#......#",
             "#.##..#.#####..##..#",
-            "#........#F........#",
-            "#:####.#####.####..#",
-            "#........#...#:....#",
+            "#.#.......F....#...#",
+            "#.####.#####.####..#",
+            "#........#...#.....#",
             "#.####.#####.#.#####",
             "#..................#",
-            "#.##.###...###.##..#",
+            "#:##.###...###.##..#",
             "#....#.......#.....#",
-            "#....#.#####.#.##..#",
+            "#....#.#####.#.##.:#",
             "#........P.........#",
             "####################",
 
@@ -129,6 +130,8 @@ public class PacMapGeneration : MonoBehaviour
 
                 tileObject = Instantiate(prefab);
 
+                this.generatedObjects.Add(tileObject);
+
                 tile = tileObject.GetComponent<Tile>();
 
                 if (tile is MoveableTile moveableTile)
@@ -161,7 +164,20 @@ public class PacMapGeneration : MonoBehaviour
         }
 
         return moveableTiles.ToArray();
+    }
 
+    public void ClearMap()
+    {
+        foreach (GameObject obj in this.generatedObjects)
+        {
+            if (obj != null)
+            {
+                Destroy(obj);
+            }
+        }
+
+        this.generatedObjects.Clear();
+        this.matrix = new Tile[20, 20];
     }
 
 }

@@ -12,4 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5d469bf74f2f0d419f5f8d70938c3e0, type: 3}
   m_Name: FruitList
   m_EditorClassIdentifier: Assembly-CSharp::FruitList
-  FruitSprites: []
+  FruitSprites:
+  - Score: 100
+    Sprite: {fileID: 21300000, guid: cc3fcc51c4676734c9e4ff652dd148a5, type: 3}
+  - Score: 300
+    Sprite: {fileID: 21300000, guid: adecd7cf3d6d2a142909b99ac40a188f, type: 3}
+  - Score: 500
+    Sprite: {fileID: 3840669754812678891, guid: 33f7412831829434697861740ca5ece7, type: 3}
+  - Score: 700
+    Sprite: {fileID: 56405453324043922, guid: cbcbed959cecbb343911df97a236005f, type: 3}
+  - Score: 1000
+    Sprite: {fileID: 21300000, guid: 56f2649a75b40284c865897de56c666a, type: 3}
+  - Score: 1000
+    Sprite: {fileID: 21300000, guid: 56f2649a75b40284c865897de56c666a, type: 3}
+  - Score: 2000
+    Sprite: {fileID: 21300000, guid: fd00576be2b461f479e59a2679812e29, type: 3}
+  - Score: 2000
+    Sprite: {fileID: 21300000, guid: fd00576be2b461f479e59a2679812e29, type: 3}
+  - Score: 3000
+    Sprite: {fileID: 21300000, guid: 446a8b3d7138df5458a904a50bdd1a5a, type: 3}
+  - Score: 3000
+    Sprite: {fileID: 21300000, guid: 446a8b3d7138df5458a904a50bdd1a5a, type: 3}
+  - Score: 5000
+    Sprite: {fileID: 21300000, guid: 9fe167c30777e354e9467e4b04eee863, type: 3}

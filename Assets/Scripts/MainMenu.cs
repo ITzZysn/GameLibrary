@@ -22,6 +22,12 @@ public class MainMenu : MonoBehaviour
         Time.timeScale = 1.0f;
     }
 
+    public void StartPacman()
+    {
+        SceneManager.LoadScene("Pacman");
+        Time.timeScale = 1.0f;
+    }
+
     public void ExitLibrary()
     {
         Application.Quit();

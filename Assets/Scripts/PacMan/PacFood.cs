@@ -5,11 +5,16 @@ using UnityEngine;
 
 public class PacFood : Tile
 {
-    public bool IsVisible { get; set; } = false;
+    public bool IsVisible { get; private set; } = false;
 
     private float VisibilityTime = 10f;
 
     private float timer = 0;
+
+    private void Start()
+    {
+        this.gameObject.SetActive(false);
+    }
 
     private void Update()
     {
@@ -31,7 +36,7 @@ public class PacFood : Tile
         this.gameObject.SetActive(true);
     }
 
-    private void MakeInvisible()
+    public void MakeInvisible()
     {
         this.IsVisible = false;
         this.gameObject.SetActive(false);

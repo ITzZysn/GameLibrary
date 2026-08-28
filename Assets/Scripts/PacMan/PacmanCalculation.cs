@@ -8,13 +8,18 @@ public class PacmanCalculation : MonoBehaviour
     public GameObject PauseMenu;
     public Sprite FrightenedGhostSprite;
     public GameObject ScoreObject;
-    
+
+    public FruitList FruitList;
 
     private Vector2 boardStartPosition = new(-1.9f, 1.9f);
 
     private float timer = 0f;
     private float tickRate = 6f;
+
     private int ghostEatingMultiplier = 0;
+    private int level = 1;
+    private int pelletAmmount = 0;
+    private int eatenPellets = 0;
 
     private bool isProcessingInput;
     private bool isPowerPelletMode;
@@ -30,6 +35,8 @@ public class PacmanCalculation : MonoBehaviour
     private MoveableTile blueGhostScript;
     private MoveableTile orangeGhostScript;
     private MoveableTile pinkGhostScript;
+
+    private PacFood pacFood;
 
     private MoveableTile[] ghostScripts = new MoveableTile[4];
     private Sprite[] ghostSprites = new Sprite[4];
@@ -91,6 +98,20 @@ public class PacmanCalculation : MonoBehaviour
 
         this.pacmanScript.CollisionAction += this.CollisionHandler;
         this.pacmanScript.MoveAction += this.PacmanMovementHandler;
+
+        foreach(Tile tile in this.matrix)
+        {
+            if(tile is PacFood)
+            {
+                this.pacFood = tile as PacFood;
+            }
+            if(tile?.ID == TileID.Pellet || tile?.ID == TileID.PowerPellet)
+            {
+                this.pelletAmmount++;
+            }
+        }
+
+        this.pacFood.GetComponent<SpriteRenderer>().sprite = this.FruitList.FruitSprites[this.level - 1].Sprite;
 
         this.scoreHandler = new ScoreHandler(this.ScoreObject, this.PauseMenu.transform.Find("TotalScoreText").gameObject, this.PauseMenu.transform.Find("HighScoreText").gameObject);
     }
@@ -244,7 +265,7 @@ public class PacmanCalculation : MonoBehaviour
         }
         else
         {
-            this.scoreHandler.UpdateScore(200 * 2 ^ this.ghostEatingMultiplier);
+            this.scoreHandler.UpdateScore(200 * (int) Mathf.Pow(2, this.ghostEatingMultiplier));
 
             this.ghostEatingMultiplier++;
 
@@ -252,11 +273,6 @@ public class PacmanCalculation : MonoBehaviour
 
             collidedGhostScript.Respawn();
         }
-    }
-
-    private void RestartGame()
-    {
-
     }
 
     private void PacmanMovementHandler()
@@ -294,6 +310,11 @@ public class PacmanCalculation : MonoBehaviour
             this.matrix[currentPosition.x, currentPosition.y] = null;
 
             this.scoreHandler.UpdateScore(10);
+            this.eatenPellets++;
+
+            if(this.eatenPellets == 70 || this.eatenPellets == 170)
+                this.pacFood.MakeVisible();
+     
         }
         else if (this.matrix[currentPosition.x, currentPosition.y]?.ID == TileID.PowerPellet)
         {
@@ -302,6 +323,21 @@ public class PacmanCalculation : MonoBehaviour
 
             this.PowerPelletModeStarter();
             this.scoreHandler.UpdateScore(50);
+            this.eatenPellets++;
+
+            if (this.eatenPellets == 70 || this.eatenPellets == 170)
+                this.pacFood.MakeVisible();
+
+        }
+        else if (this.matrix[currentPosition.x, currentPosition.y]?.ID == TileID.fruit && this.pacFood.IsVisible)
+        {
+            this.pacFood.MakeInvisible();
+            this.scoreHandler.UpdateScore(this.FruitList.FruitSprites[this.level - 1].Score);
+        }
+
+        if(this.pelletAmmount == this.eatenPellets)
+        {
+            this.CompleteLevel();
         }
     }
 
@@ -344,4 +380,123 @@ public class PacmanCalculation : MonoBehaviour
         Vector2Int DistanceVector = MovePosition - this.blueGhostScript.matrixPosition;
         this.blueGhostScript.MoveTile((HorizontalMoveDirection)Mathf.Clamp(DistanceVector.x, -1, 1), (VerticalMoveDirection)Mathf.Clamp(DistanceVector.y, -1, 1));
     }
+
+    private void CompleteLevel()
+    {
+        this.pacmanScript.CollisionAction -= this.CollisionHandler;
+        this.pacmanScript.MoveAction -= this.PacmanMovementHandler;
+
+
+        this.level++;
+
+        // Reset level-specific state
+        this.eatenPellets = 0;
+        this.pelletAmmount = 0;
+
+        this.isPowerPelletMode = false;
+        this.timer = 0f;
+        this.ghostEatingMultiplier = 0;
+
+        // Reset fruit
+        if (this.pacFood != null)
+        {
+            this.pacFood.MakeInvisible();
+        }
+
+        this.pacmanMapGeneration.ClearMap();
+
+        // Reset the matrix
+        this.matrix = new Tile[20, 20];
+
+        // Create the new map
+        MoveableTile[] moveableTiles;
+
+        (this.matrix, moveableTiles) =
+            this.pacmanMapGeneration.CreateMap(this.boardStartPosition, 0.2f);
+
+        // Find Pacman, ghosts and fruit again
+        this.ghostScripts = new MoveableTile[4];
+        this.ghostSprites = new Sprite[4];
+
+        foreach (MoveableTile moveableTile in moveableTiles)
+        {
+            switch (moveableTile.ID)
+            {
+                case TileID.pacman:
+                    this.pacmanScript = moveableTile;
+
+                    this.pacmanScript.CollisionAction += this.CollisionHandler;
+                    this.pacmanScript.MoveAction += this.PacmanMovementHandler;
+                    break;
+
+                case TileID.redghost:
+                    this.redGhostScript = moveableTile;
+                    this.redGhostScript.MoveAction += redGhostMovement;
+                    this.ghostScripts[0] = moveableTile;
+                    this.ghostSprites[0] =
+                        moveableTile.GetComponent<SpriteRenderer>().sprite;
+                    break;
+
+                case TileID.blueghost:
+                    this.blueGhostScript = moveableTile;
+                    this.blueGhostScript.MoveAction += blueGhostMovement;
+                    this.ghostScripts[1] = moveableTile;
+                    this.ghostSprites[1] =
+                        moveableTile.GetComponent<SpriteRenderer>().sprite;
+                    break;
+
+                case TileID.orangeghost:
+                    this.orangeGhostScript = moveableTile;
+                    this.orangeGhostScript.MoveAction += orangeGhostMovement;
+                    this.ghostScripts[2] = moveableTile;
+                    this.ghostSprites[2] =
+                        moveableTile.GetComponent<SpriteRenderer>().sprite;
+                    break;
+
+                case TileID.pinkghost:
+                    this.pinkGhostScript = moveableTile;
+                    this.pinkGhostScript.MoveAction += pinkGhostMovement;
+                    this.ghostScripts[3] = moveableTile;
+                    this.ghostSprites[3] =
+                        moveableTile.GetComponent<SpriteRenderer>().sprite;
+                    break;
+            }
+        }
+
+        // Find fruit and count pellets again
+        foreach (Tile tile in this.matrix)
+        {
+            if (tile is PacFood)
+            {
+                this.pacFood = tile as PacFood;
+            }
+
+            if (tile != null &&
+                (tile.ID == TileID.Pellet ||
+                 tile.ID == TileID.PowerPellet))
+            {
+                this.pelletAmmount++;
+            }
+        }
+
+        // Set the new level's fruit
+        if (this.level - 1 < this.FruitList.FruitSprites.Count)
+        {
+            this.pacFood.GetComponent<SpriteRenderer>().sprite =
+                this.FruitList.FruitSprites[this.level - 1].Sprite;
+        }
+        else
+        {
+            this.pacFood.GetComponent<SpriteRenderer>().sprite =
+                this.FruitList.FruitSprites[this.FruitList.FruitSprites.Count-1].Sprite;
+        }
+
+        // Reset Pacman direction
+        this.currentHorizontalMoveDirection = HorizontalMoveDirection.Right;
+        this.currentVerticalMoveDirection = VerticalMoveDirection.Dont;
+
+        this.nextHorizontalMoveDirection = HorizontalMoveDirection.Dont;
+        this.nextVerticalMoveDirection = VerticalMoveDirection.Dont;
+    }
+
 }
